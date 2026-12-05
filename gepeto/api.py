@@ -126,7 +126,7 @@ def create_app(
         yield
         await app.state.tools.aclose()
 
-    app = FastAPI(title="GePeTo", version="0.4.0", lifespan=lifespan)
+    app = FastAPI(title="GePeTo", version="0.5.0", lifespan=lifespan)
 
     @app.exception_handler(GepetoError)
     async def gepeto_error(_: Request, exc: GepetoError):
@@ -277,10 +277,14 @@ def create_app(
 
     @app.get("/api/model")
     async def model_status():
+        """The exact model build, and whether the running setup is the frozen demo configuration."""
+        from .frozen import status as frozen_status
         try:
-            return await model.describe()
+            info = await model.describe()
         except ModelUnavailable as exc:
-            return JSONResponse(status_code=503, content={"error": {"code": "unavailable", "message": str(exc)}})
+            return JSONResponse(status_code=503, content={"error": {"code": "unavailable", "message": str(exc)},
+                                                          "frozen_config": frozen_status(None)})
+        return {**info, "frozen_config": frozen_status(info)}
 
     @app.post("/api/profiles/{profile_id}/chat")
     async def chat(request: Request, profile_id: int, form: ChatForm):
