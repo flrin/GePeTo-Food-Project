@@ -17,7 +17,8 @@ class ApiError(Exception):
 
 def make_http_client() -> httpx.Client:
     """Replaced in tests by a FastAPI TestClient (which is an httpx.Client)."""
-    return httpx.Client(base_url=os.getenv("GEPETO_API_URL", DEFAULT_API_URL), timeout=30)
+    # A chat turn runs the model on a laptop CPU and can take a minute or two.
+    return httpx.Client(base_url=os.getenv("GEPETO_API_URL", DEFAULT_API_URL), timeout=300)
 
 
 class Api:
@@ -75,3 +76,11 @@ class Api:
 
     def delete_meal(self, profile_id: int, request_id: str) -> dict:
         return self._send("DELETE", f"/api/profiles/{profile_id}/meals/{request_id}")
+
+    def chat(self, profile_id: int, message: str, conversation_id: str | None, day: str) -> dict:
+        body = {"message": message, "date": day, **({"conversation_id": conversation_id} if conversation_id else {})}
+        return self._send("POST", f"/api/profiles/{profile_id}/chat", json=body)
+
+    def chat_confirm(self, profile_id: int, conversation_id: str, pending_id: str, accept: bool) -> dict:
+        return self._send("POST", f"/api/profiles/{profile_id}/chat/{conversation_id}/confirm",
+                          json={"pending_id": pending_id, "accept": accept})

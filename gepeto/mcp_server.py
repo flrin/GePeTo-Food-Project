@@ -254,7 +254,7 @@ def _run(fn, *args, **kwargs):
 
 
 def build_server(ctx: tools.ToolContext) -> MCPServer:
-    server = MCPServer("gepeto", instructions=INSTRUCTIONS, version="0.3.0")
+    server = MCPServer("gepeto", instructions=INSTRUCTIONS, version="0.4.0")
 
     @server.tool(annotations=READ)
     def get_profile() -> ProfileResult:

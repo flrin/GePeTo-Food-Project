@@ -3,16 +3,23 @@
     uvicorn gepeto.api:app --port 8000
 
 Profile setup and target editing are plain endpoints, because only the user
-fills that form. Everything the assistant will also do in week 10 (search,
-calculate, log, summarize) goes through the MCP tool server, so the form
-already exercises the same tools, schemas and duplicate-write protection.
+fills that form. Everything the assistant does (search, calculate, log,
+summarize) goes through the MCP tool server, so the form and the chat use the
+same tools, schemas and duplicate-write protection.
+
+The chat (week 10) runs the agent controller here: FastAPI is the MCP host, it
+talks to the local model through Ollama, and it is the only place that can sign
+a confirmation token, after the user said yes.
 """
 
 from __future__ import annotations
 
+import asyncio
 import os
+from collections import OrderedDict
 from collections.abc import Callable
 from contextlib import asynccontextmanager
+from datetime import date
 from pathlib import Path
 from typing import Any, Literal
 
@@ -21,10 +28,12 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from . import diary, profiles, search
+from .agent import Agent, Conversation
 from .config import Settings
 from .confirm import SECRET_ENV, Confirmations, new_secret
 from .db import connect
 from .errors import CODES, GepetoError
+from .llm import ModelUnavailable, OllamaChat
 from .mcp_host import ToolHost, stdio_target
 from .mcp_server import MealItem, PreferenceChange
 from .targets import MissingInputs, estimate_targets
@@ -69,18 +78,46 @@ class PreferenceForm(BaseModel):
     change: PreferenceChange
 
 
+class ChatForm(BaseModel):
+    message: str = Field(min_length=1, max_length=1000)
+    conversation_id: str | None = Field(None, pattern=r"^[0-9a-f]{12}$")
+    date: str | None = Field(None, pattern=r"^\d{4}-\d{2}-\d{2}$", description="The user's local date.")
+
+
+class ChatConfirmForm(BaseModel):
+    pending_id: str = Field(pattern=r"^[0-9a-f]{12}$")
+    accept: bool
+
+
+MAX_CONVERSATIONS = 200  # kept in memory; the oldest is forgotten first
+
+
+class HostTools:
+    """The agent's tool caller: the MCP client session of one profile."""
+
+    def __init__(self, host: ToolHost, profile_id: int):
+        self.host, self.profile_id = host, profile_id
+
+    async def call(self, name: str, arguments: dict) -> dict:
+        return await self.host.call(self.profile_id, name, arguments)
+
+
 def create_app(
     db_path: Path | str | None = None,
     secret: str | None = None,
     target_for_profile: Callable[[Confirmations, Path | str], Callable[[int], Any]] | None = None,
     index_dir: Path | str | None = None,
+    model: Any = None,
 ) -> FastAPI:
-    """target_for_profile lets tests run the MCP server in-process instead of as a subprocess."""
+    """target_for_profile lets tests run the MCP server in-process instead of as a subprocess;
+    model lets them replace Ollama with a scripted model."""
     db_path = db_path or Settings.from_environment().db_path
     index_dir = index_dir or Settings.from_environment().index_dir
     secret = secret or os.getenv(SECRET_ENV) or new_secret()
     confirmations = Confirmations(secret)
     make_target = target_for_profile or (lambda _c, path: stdio_target(path, secret, index_dir))
+    model = model or OllamaChat.from_settings()
+    conversations: OrderedDict[str, tuple[Conversation, asyncio.Lock]] = OrderedDict()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -89,7 +126,7 @@ def create_app(
         yield
         await app.state.tools.aclose()
 
-    app = FastAPI(title="GePeTo", version="0.3.0", lifespan=lifespan)
+    app = FastAPI(title="GePeTo", version="0.4.0", lifespan=lifespan)
 
     @app.exception_handler(GepetoError)
     async def gepeto_error(_: Request, exc: GepetoError):
@@ -217,6 +254,50 @@ def create_app(
         token = confirmations.preference_token(profile_id, change)
         return await tool(request, profile_id, "update_preferences", {
             "change": change, "confirmation_token": token})
+
+    # ---------------------------------------------------------------- chat (agent)
+
+    def conversation(profile_id: int, conversation_id: str | None, day: str | None) -> tuple[Conversation, asyncio.Lock]:
+        if conversation_id is not None:
+            found = conversations.get(conversation_id)
+            if found is None or found[0].profile_id != profile_id:
+                raise GepetoError("not_found", "unknown conversation; start a new one")
+            conversations.move_to_end(conversation_id)
+            if day:
+                found[0].date = day
+            return found
+        conv = Conversation(profile_id=profile_id, date=day or date.today().isoformat())
+        conversations[conv.id] = (conv, asyncio.Lock())
+        while len(conversations) > MAX_CONVERSATIONS:
+            conversations.popitem(last=False)
+        return conversations[conv.id]
+
+    def agent_for(request: Request, profile_id: int) -> Agent:
+        return Agent(model, HostTools(request.app.state.tools, profile_id), confirmations, profile_id)
+
+    @app.get("/api/model")
+    async def model_status():
+        try:
+            return await model.describe()
+        except ModelUnavailable as exc:
+            return JSONResponse(status_code=503, content={"error": {"code": "unavailable", "message": str(exc)}})
+
+    @app.post("/api/profiles/{profile_id}/chat")
+    async def chat(request: Request, profile_id: int, form: ChatForm):
+        require_profile(profile_id)
+        conv, lock = conversation(profile_id, form.conversation_id, form.date)
+        async with lock:  # one message at a time per conversation
+            reply = await agent_for(request, profile_id).respond(conv, form.message)
+        return {"conversation_id": conv.id, "reply": reply.as_dict()}
+
+    @app.post("/api/profiles/{profile_id}/chat/{conversation_id}/confirm")
+    async def chat_confirm(request: Request, profile_id: int, conversation_id: str, form: ChatConfirmForm):
+        """The Save / Cancel buttons under a reply. Only here, after the user clicked, is a token signed."""
+        require_profile(profile_id)
+        conv, lock = conversation(profile_id, conversation_id, None)
+        async with lock:
+            reply = await agent_for(request, profile_id).confirm(conv, form.pending_id, form.accept)
+        return {"conversation_id": conv.id, "reply": reply.as_dict()}
 
     return app
 

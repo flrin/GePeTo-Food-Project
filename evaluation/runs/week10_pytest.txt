@@ -1,0 +1,26 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.1, pluggy-1.7.0
+rootdir: ~/workspaces/GePeTo-Food-Project
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0
+collected 163 items
+
+tests/test_agent.py ......................s.....                         [ 17%]
+tests/test_api_ui.py ......                                              [ 20%]
+tests/test_data.py ....                                                  [ 23%]
+tests/test_diary_numbers.py ............................                 [ 40%]
+tests/test_duplicate_writes.py ....................                      [ 52%]
+tests/test_golden.py ....                                                [ 55%]
+tests/test_importer.py ..........                                        [ 61%]
+tests/test_mcp_server.py ...........                                     [ 68%]
+tests/test_retrieval.py ............................                     [ 85%]
+tests/test_schema.py .....                                               [ 88%]
+tests/test_smoke_model.py s                                              [ 88%]
+tests/test_targets.py .................                                  [ 99%]
+tests/test_tools_golden.py .                                             [100%]
+
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_agent.py:347: needs Ollama with qwen2.5:3b
+SKIPPED [1] tests/test_smoke_model.py:8: needs Ollama
+================== 161 passed, 2 skipped in 74.10s (0:01:14) ===================

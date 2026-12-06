@@ -232,12 +232,159 @@ These are dev results on 21 cases, measured after looking at them, so they are n
 - Each MCP server process loads its own copy of the embedding model (about 550 MB of RAM with PyTorch, measured on our laptop). That's fine for a few local profiles, but not for many at once. The first search in a new server can take a few seconds while the model loads, so the server starts loading it in the background right away.
 - The keyword fallback without an index is only a safety net, and its ranking is the weak week 8 one.
 
+## Week 10 (30 Nov-6 Dec): the agent, Qwen2.5-3B and complete conversations
+
+What the plan asked for this week: *Connect bounded agent routing, clarification and confirmed writes. Integrate Qwen2.5-3B-Instruct with hybrid RAG and test complete user conversations.*
+
+| What we did | Where it is |
+| --- | --- |
+| Agent controller: bounded tool loop, action checks, clarification, confirmed writes, answer checks, traces | [`gepeto/agent.py`](gepeto/agent.py) |
+| Local model client (Ollama, JSON-schema output, fixed settings) | [`gepeto/llm.py`](gepeto/llm.py) |
+| Chat endpoints (FastAPI is the MCP host and runs the controller) | [`gepeto/api.py`](gepeto/api.py) |
+| Chat tab with Save / Cancel buttons and the trace of every answer | [`ui/app.py`](ui/app.py) |
+| The 36 dev cases played as full conversations with the real model | [`evaluation/check_agent.py`](evaluation/check_agent.py), results in [`evaluation/runs/week10_agent.json`](evaluation/runs/week10_agent.json) |
+| Sanitized tool traces of every turn | [`evaluation/runs/week10_traces.jsonl`](evaluation/runs/week10_traces.jsonl) |
+| Controller, API and UI tests (scripted model) + a live-model test | [`tests/test_agent.py`](tests/test_agent.py), output in [`evaluation/runs/week10_pytest.txt`](evaluation/runs/week10_pytest.txt) |
+
+### Run it
+
+```bash
+ollama pull qwen2.5:3b                     # or, without installing Ollama:
+# docker run -d --name ollama -p 127.0.0.1:11434:11434 -v ollama:/root/.ollama ollama/ollama
+# docker exec ollama ollama pull qwen2.5:3b
+
+uvicorn gepeto.api:app --port 8000         # terminal 1: API + MCP host + agent
+streamlit run ui/app.py                    # terminal 2: the Chat tab is the first one
+```
+
+`GEPETO_OLLAMA_URL` and `GEPETO_MODEL` change where the model runs. `GET /api/model` shows the exact model build the app is using. If Ollama isn't running, the chat says so and nothing is changed; the diary form keeps working.
+
+### How a message is handled
+
+```mermaid
+flowchart TD
+    U[user message] --> P{a write is waiting<br/>for confirmation?}
+    P -->|"yes / save it"| W[app signs the token and calls<br/>log_meal or update_preferences]
+    P -->|"no"| X[nothing saved]
+    P -->|something else| C
+    P -->|nothing waiting| C[get_profile via MCP<br/>+ prompt with the conversation]
+    C --> M[Qwen2.5-3B proposes ONE action<br/>JSON schema enforced by Ollama]
+    M --> V{controller checks it}
+    V -->|refused| R[one repair attempt with a hint] --> M
+    V -->|read tool| T[MCP tool: search_foods, search_recipes,<br/>calculate_meal, get_daily_summary] --> M
+    V -->|ask_user| Q[clarification question]
+    V -->|propose_change| PC[app asks: Should I ...? yes / no]
+    V -->|answer| A{numbers and sources<br/>supported?}
+    A -->|yes| OK[answer + sources + optional Save button]
+    A -->|no, after a repair| F[the checked tool result in a fixed template]
+```
+
+The model decides the route: search a food, look up a recipe, calculate a portion, read the day, suggest something, ask a question, propose a profile change, or answer. The controller checks every action before anything runs:
+
+| Rule | Why |
+| --- | --- |
+| Only the five read tools are on the allowlist (and in the JSON schema). `log_meal` and `update_preferences` are not. | The model can't write. It can only *propose* a change; the app asks the user. |
+| At most 6 tool calls per request (the `get_profile` context call included), at most 8 model calls. When the tool budget is used up, the schema only allows answering or asking. | Bounded loop. In the dev run no turn needed more than 4 tool calls and 5 model calls. |
+| A refused action gets one repair attempt with a specific hint. Two refusals in a row end the request with a clarification question (missing amount), the checked tool result in a template, or a clear error. | Milestone 2, section 5. |
+| `calculate_meal` may only use ids a search returned in this conversation, foods whose description shares a word with what the user wrote, and grams/servings the user actually wrote (1 serving is allowed for a suggestion). No more foods than the amounts the user gave, and one recipe at a time. | Stops invented portions ("a bowl of rice" -> 200 g), invented ids and the model's habit of calculating every search result. A missing amount turns into a clarification question. |
+| `search_recipes` gets the limits written in the user's message ("under 550 kcal", "at least 20 g protein", "dinner", "vegetarian", "fish") added, and limits the user never asked for (and that aren't in the profile) removed. Every change is in the trace (`adjusted`). | Numbers are rules in Python, not similarity (Milestone 2, section 4). Qwen often put "kcal lt 550" in the query text, or added `diet: vegetarian` on its own. |
+| An answer may only contain numbers from calculations, the diary, the profile, the user's words, or the search results it **cites**. Cited source ids must be records the tools returned; a suggested recipe must come from this request's rule-checked search. | No invented numbers or sources, and no "closest record" numbers sneaking in (mozzarella's kcal for "pizza"). |
+| A nutrient we don't store (vitamin D, sugar, fiber...) must be called "not available", never 0, and the answer may not claim the food has or lacks it. A day answer must say what was eaten, and say "exceeded" when the target is exceeded. | Two real errors from the dev runs: "salmon does not contain vitamin D" and "you have 225 kcal left" when the user was 225 kcal over. |
+| Routing guards: a suggestion request has to search before asking anything; a medical question gets no tools and no follow-up questions; a profile change is only proposed if the message asks for one. | Qwen asked "what meal type would you like?" after "suggest a dinner", asked for symptoms after "diagnose why I feel tired", and once proposed "dislikes big mac" after "how many calories are in a Big Mac?". |
+
+### Clarification and confirmed writes
+
+- **Clarification** comes from the model (`ask_user`), and the controller forces it when the model invents an amount. After a search that found nothing ("pizza", "Big Mac"), the reply also says the food isn't in our database.
+- **Profile changes**: the model proposes `{"field", "op", "value"}`. The controller puts it in the form our rules understand (a diet goes to `restrictions`, an allergy becomes `no shrimp`, a dislike `dislikes mushrooms`) and asks *"Should I add 'no shrimp' to your restrictions? Reply yes or no."*
+- **Meals**: every `calculate_meal` preview can be saved. If the user said they ate or want to log something, the reply asks "Should I save this meal (240 kcal) to your diary? Reply yes or no."; otherwise the UI just shows a Save button.
+- **The yes/no is read by the app, not the model** (a fixed list of words like *yes, confirm, save it* / *no, don't, cancel*). Only then does FastAPI sign the HMAC token and call the write tool. Typing anything else drops the waiting write without saving it. The Save / Cancel buttons use the same path.
+- Writes keep the week 8 protection: `request_id` is fixed when the preview is shown, so a second "yes", a double click or a late click can't add the meal again.
+
+### Traces
+
+Every turn produces a trace: the model's raw action, the controller's checks, each tool call with its arguments and the compact result the model saw, latencies and token counts. Before a trace is stored, confirmation tokens are replaced by `<redacted>`. The profile name is never sent to the model or written to a trace, and the system prompt is identified by `prompt_version` rather than copied in. There's a test that looks for the token, the secret and the profile name in the traces and in everything sent to the model. In the UI, each answer has a "How this answer was made" expander with its trace.
+
+Here's an excerpt for *"I ate a bowl of rice."*, with the results shortened:
+
+```json
+{"step": 1, "kind": "tool", "tool": "get_profile", "by": "controller", "ok": true, "ms": 12}
+{"step": 2, "kind": "model", "output": "{\"action\":\"call_tool\",\"tool\":\"search_foods\",\"arguments\":{\"query\":\"rice\"}}", "prompt_tokens": 1077, "output_tokens": 19, "ms": 2806}
+{"step": 3, "kind": "tool", "tool": "search_foods", "by": "model", "arguments": {"query": "rice"}, "ok": true, "ms": 84, "result": "..."}
+{"step": 4, "kind": "model", "output": "{\"action\":\"call_tool\",\"tool\":\"calculate_meal\",\"arguments\":{\"items\":[{\"food_id\":66,\"grams\":100},{\"food_id\":96,\"grams\":100}]}}", "ms": 12300}
+{"step": 5, "kind": "refused", "code": "missing_quantity", "reason": "the user never gave the amount 100"}
+{"step": 6, "kind": "model", "output": "{\"action\":\"ask_user\",\"message\":\"How much rice did you eat? Please give the amount in grams.\"}", "ms": 3741}
+```
+
+### Model and settings
+
+| | |
+| --- | --- |
+| Model | `qwen2.5:3b` (Qwen2.5-3B-Instruct), 3.1B parameters, GGUF `Q4_K_M`, digest `357c53fb659c...9e4b` |
+| Runner | Ollama 0.40.21 (Docker image `ollama/ollama`), CPU only (8 cores, no GPU) |
+| Decoding | temperature 0, seed 7, `num_ctx` 8192, `num_predict` 400, output constrained to the action JSON schema |
+| Prompt | `PROMPT_VERSION = "w10.7"` in [`gepeto/agent.py`](gepeto/agent.py): the actions, 7 routing rules, 4 answer rules, one made-up worked example, today's date and the profile (about 1,080 tokens) |
+| Retrieval | the week 9 hybrid index (unchanged): 10 dense + 10 BM25, RRF, 5 kept |
+
+The full model description is also saved in `week10_agent.json`.
+
+### Results on the dev conversations
+
+```bash
+python evaluation/check_agent.py     # dev split only, needs Ollama -> week10_agent.json + week10_traces.jsonl
+```
+
+All 36 dev cases are played as conversations (43 user turns). Each one gets a fresh fictional profile and diary, and goes through the real MCP server, the hybrid index and the model. "Yes, save it" turns go through the same app path as in the chat.
+
+| Measure (dev, 36 cases) | Result |
+| --- | --- |
+| **Task success** (every applicable check below passes) | **36/36** |
+| Numeric facts in the final answer (1 kcal / 0.1 g) | 32/32 facts, 18/18 cases |
+| Expected behaviour (answer / clarify / confirm then write / no write / report missing / not found / refuse) | 36/36 |
+| Required tools called, forbidden tools avoided | 36/36, 36/36 |
+| Suggested recipes all acceptable | 8/8 |
+| Database: expected change made, nothing else changed | 40/40 checks |
+| **Unconfirmed writes** | **0** |
+| Recall@5 of the searches the *model* chose to make (21 retrieval cases) | 0.973 (week 9, question only: 0.862) |
+| Answers replaced by the checked template | 3 (oats lookup, vitamin D, medical question) |
+| Actions refused and repaired | 15 (search_first 3, too_many_items 2, incomplete_day 2, missing_quantity 2, missing_nutrient 2, medical 2, unrelated_food 1, not_asked 1) |
+| Time | 38 turns used the model: median 19 s, max 45 s per turn, median 3 model calls (CPU) |
+
+Agent Recall@5 is higher than the week 9 question-only number because the model searches with short food names ("raw salmon", "whole milk") and searches once per food, which were the week 9 misses.
+
+**Please read this together with how we got there.** These cases are the ones we tuned on, so 36/36 is not a held-out score. Each controller rule in the table above was added after we saw a dev failure:
+
+| Version | Task success | What changed |
+| --- | --- | --- |
+| w10.4 | 25/36 | first full run: guards for ids, amounts, recipe limits; day summary as a tool |
+| w10.5 | 31/36 | routing guards (search before asking, medical), canonical profile changes, numbers only from cited records |
+| w10.6 | 36/36 | day answers must say what was eaten / exceeded, "not available" for unstored nutrients, no unasked profile changes |
+| w10.7 (committed) | 36/36 | from reading the replies by hand: no "does not contain vitamin D" claims, no more foods than amounts |
+
+We expect the week 12 test split to score lower, and we will report whatever it gives. We ran w10.7 twice. All 36 cases made the same tool calls with the same arguments and gave the same scores both times. In 5 suggestion answers the final wording changed slightly ("It's" / "It is"). We think that comes from Ollama reusing its prompt cache on the CPU.
+
+**Manual review of the 36 final replies.** The automatic checks match numbers and phrases. Reading every reply ourselves, 30 are fully right and 6 have a problem the checks didn't catch:
+
+- `food_lookup_04` (carbs in dry oats): the model kept calculating several search results, so the answer is the template list of the closest records. The right record is first, with 67.7 g carbs, but it's not a direct answer.
+- `food_lookup_03` (fat in olive oil): the answer is right, but it cites no source.
+- `daily_summary_05` (macros): the numbers are right, but it says "protein is at 40.5 g" for what is *left*.
+- `constrained_suggestion_05`: the right recipe, but it says "under your target of 400 kcal and 100 g of protein" (100 g is the daily target, not a limit).
+- `ambiguous_unsupported_01` / `_03`: it asks for the grams, but not whether the rice was cooked or which chicken product it was.
+
+### Known limitations (week 10)
+
+- **Much of the reliability comes from the controller, not from the model.** Qwen2.5-3B picks the right tool most of the time, but without the rules it invents portions, calculates every search result, answers from memory and asks unnecessary questions. The rules are general (grounded ids, amounts and numbers), but some are English phrase lists (limits, "yes"/"no", medical words) and will miss other wordings.
+- **The checks catch wrong numbers, not wrong words.** A right number with a misleading phrase (the macros summary above) passes.
+- **Speed:** on a laptop CPU a turn takes 10-45 s (more on the first one while the models load). The UI shows a spinner, and the HTTP timeout is 300 s.
+- Conversations live in the API process's memory (the last 200). They are lost on restart, which is fine for a local prototype.
+- Only the dev split was run. The test split stays frozen until week 12.
+
 ## Setup
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu   # optional: CPU-only PyTorch, much smaller
 pip install -e ".[dev]"          # MCP SDK, FastAPI, Streamlit, Chroma, sentence-transformers, BM25 (pinned) + pytest
+ollama pull qwen2.5:3b           # the chat model (see Week 10 for a Docker alternative)
 ```
 
 If you are new to this like us: the first line makes a separate Python environment so nothing gets installed globally, and the last one installs our package plus pytest. The middle line is only needed if you don't have a GPU: without it pip downloads the much bigger CUDA build of PyTorch.
@@ -294,8 +441,8 @@ The checker loads the frozen data into an in-memory database and recalculates ev
 ## Tests
 
 ```bash
-pytest                                   # 134 passed, model test skipped (output: evaluation/runs/week9_pytest.txt)
-GEPETO_RUN_MODEL_TESTS=1 pytest          # + live Ollama test
+pytest                                   # 161 passed, 2 model tests skipped (output: evaluation/runs/week10_pytest.txt)
+GEPETO_RUN_MODEL_TESTS=1 pytest -m model # the 2 live Ollama tests (smoke test + one real conversation)
 ```
 
 ## Model smoke test

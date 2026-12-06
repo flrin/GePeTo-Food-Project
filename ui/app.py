@@ -1,10 +1,10 @@
-"""GePeTo - form-based profile setup and food diary (week 8).
+"""GePeTo - chat, food diary and profile setup.
 
-    uvicorn gepeto.api:app --port 8000        # API + MCP host
+    uvicorn gepeto.api:app --port 8000        # API + MCP host + agent controller
     streamlit run ui/app.py                   # this UI (GEPETO_API_URL, default http://127.0.0.1:8000)
 
-The chat comes in week 10. Everything here goes through the same API and MCP
-tools the assistant will use.
+The chat (week 10) and the diary form go through the same API and MCP tools.
+Nothing the assistant proposes is saved until the user confirms it here.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ BODY_KEYS = ["name", "sex", "age", "height_cm", "weight_kg", "activity_factor", 
 ACTIVITY_LABELS = {value: label.replace("_", " ") for label, value in ACTIVITY_LEVELS.items()}
 NEW = "+ New profile"
 
-st.set_page_config(page_title="GePeTo diary", page_icon="🥗", layout="wide")
+st.set_page_config(page_title="GePeTo", page_icon="🥗", layout="wide")
 
 
 @st.cache_resource
@@ -86,6 +86,12 @@ def on_profile_change(profiles_by_id: dict) -> None:
     choice = st.session_state["profile_choice"]
     load_profile_into_form(profiles_by_id.get(choice))
     reset_meal()
+    reset_chat()
+
+
+def reset_chat() -> None:
+    st.session_state["chat"] = []
+    st.session_state["conversation_id"] = None
 
 
 # ------------------------------------------------------------------ profile tab
@@ -334,10 +340,70 @@ def diary_tab(profile_id) -> None:
     day_view(profile_id, day)
 
 
+# ------------------------------------------------------------------ chat tab
+
+def add_reply(response: dict) -> None:
+    st.session_state["conversation_id"] = response["conversation_id"]
+    reply = response["reply"]
+    st.session_state["chat"].append({"role": "assistant", "text": reply["text"], "kind": reply["kind"],
+                                     "sources": reply["sources"], "pending": reply["pending"],
+                                     "trace": reply["trace"]})
+
+
+def send_message(profile_id: int, text: str) -> None:
+    st.session_state["chat"].append({"role": "user", "text": text})
+    with st.spinner("Thinking (the model runs on this computer, this can take up to a minute)..."):
+        try:
+            add_reply(api().chat(profile_id, text, st.session_state.get("conversation_id"), date.today().isoformat()))
+        except ApiError as exc:
+            st.session_state["chat"].append({"role": "assistant", "text": f"Error: {exc.message}", "kind": "error"})
+
+
+def send_confirmation(profile_id: int, pending: dict, accept: bool) -> None:
+    st.session_state["chat"].append({"role": "user", "text": "Yes, save it." if accept else "No, don't save it."})
+    try:
+        add_reply(api().chat_confirm(profile_id, st.session_state["conversation_id"], pending["id"], accept))
+    except ApiError as exc:
+        st.session_state["chat"].append({"role": "assistant", "text": f"Error: {exc.message}", "kind": "error"})
+
+
+def chat_tab(profile_id) -> None:
+    if profile_id == NEW:
+        st.info("Save a profile first.")
+        return
+    st.session_state.setdefault("chat", [])
+    st.caption("Ask about a food, your day or a meal idea. Nothing is saved until you confirm it.")
+    for message in st.session_state["chat"]:
+        with st.chat_message(message["role"]):
+            st.markdown(message["text"])
+            if message.get("sources"):
+                st.caption("Sources: " + "; ".join(f"{s['label']} (`{s['source_id']}`)" for s in message["sources"]))
+            if message.get("trace"):
+                with st.expander("How this answer was made (trace)"):
+                    st.json(message["trace"], expanded=False)
+    last = st.session_state["chat"][-1] if st.session_state["chat"] else None
+    pending = last.get("pending") if last and last["role"] == "assistant" else None
+    if pending:
+        save, cancel, _ = st.columns([2, 1, 3])
+        if save.button(f"Yes, {pending['summary']}", key="chat_confirm", type="primary"):
+            send_confirmation(profile_id, pending, True)
+            st.rerun()
+        if cancel.button("No", key="chat_cancel"):
+            send_confirmation(profile_id, pending, False)
+            st.rerun()
+    if st.session_state["chat"] and st.button("New conversation", key="chat_reset"):
+        reset_chat()
+        st.rerun()
+    text = st.chat_input("Ask GePeTo", key="chat_input")
+    if text:
+        send_message(profile_id, text)
+        st.rerun()
+
+
 # ------------------------------------------------------------------ page
 
 def main() -> None:
-    st.title("GePeTo food diary")
+    st.title("GePeTo")
     try:
         profiles = api().profiles()
     except ApiError as exc:
@@ -358,7 +424,9 @@ def main() -> None:
         st.success(flash)
 
     profile_id = st.session_state["profile_choice"]
-    diary, profile = st.tabs(["Diary", "Profile & targets"])
+    chat, diary, profile = st.tabs(["Chat", "Diary", "Profile & targets"])
+    with chat:
+        chat_tab(profile_id)
     with diary:
         diary_tab(profile_id)
     with profile:
