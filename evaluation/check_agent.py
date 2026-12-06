@@ -20,9 +20,13 @@ A case is a task success when all of its applicable checks pass. Retrieval
 Recall@5 is measured on the searches the *model* chose to make. Sanitized
 traces of every turn go to week10_traces.jsonl.
 
-Only the dev split is run unless --split test is given (week 12).
+Only the dev split is run unless --split test is given (week 12). The test
+split only runs on the frozen configuration (config/demo.json, week 11): if the
+code, the data or the model build differ from it, the run stops.
 
     python evaluation/check_agent.py                         # dev -> evaluation/runs/week10_agent.json + traces
+    python evaluation/check_agent.py --out evaluation/runs/week11_dev_agent.json \
+        --traces evaluation/runs/week11_dev_traces.jsonl     # the week 11 regression run
     python evaluation/check_agent.py --case food_lookup_01 --out -
 """
 
@@ -50,6 +54,7 @@ from gepeto.config import EVALUATION_DIR
 from gepeto.confirm import Confirmations
 from gepeto.db import connect
 from gepeto.embeddings import default_embedder
+from gepeto.frozen import config_fingerprint, status as frozen_status
 from gepeto.index import build
 from gepeto.llm import OllamaChat
 from gepeto.mcp_host import parse_tool_error
@@ -270,6 +275,10 @@ async def run(split: str = "dev", only: list[str] | None = None) -> dict:
     cases = [c for c in load_cases() if (split == "all" or c["split"] == split) and (not only or c["id"] in only)]
     model = OllamaChat.from_settings()
     model_info = await model.describe()
+    frozen = frozen_status(model_info)
+    if split != "dev" and not frozen["matches"]:
+        raise SystemExit("the held-out split only runs on the frozen configuration; differences:\n  "
+                         + "\n  ".join(frozen["differences"]))
     confirmations = Confirmations("evaluation-only-secret")
     with tempfile.TemporaryDirectory() as tmp:
         db_path, index_dir = Path(tmp) / "eval.db", Path(tmp) / "indexes"
@@ -288,6 +297,8 @@ async def run(split: str = "dev", only: list[str] | None = None) -> dict:
         "date_of_run": time.strftime("%Y-%m-%d"),
         "model": model_info,
         "prompt_version": PROMPT_VERSION,
+        "config_fingerprint": config_fingerprint(),
+        "frozen_config": {k: frozen.get(k) for k in ("label", "fingerprint", "matches", "differences")},
         "limits": {"max_tool_calls": MAX_TOOL_CALLS},
         "index": {k: manifest[k] for k in ("model", "chunking", "retrieval", "records", "chunks")},
         "summary": summarize(results),

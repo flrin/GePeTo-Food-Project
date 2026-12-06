@@ -14,7 +14,7 @@ import re
 import sqlite3
 
 from .nutrition import NUTRIENT_FIELDS, recipe_per_serving, rounded
-from .profiles import DIETS, dietary_rules, mentions
+from .profiles import DIETS, dietary_rules, ingredient_matches, mentions
 from .retrieval import DEPTH, Filters
 
 STOP_WORDS = {"a", "an", "and", "the", "of", "with", "in", "g", "gram", "grams", "some", "for", "me", "my"}
@@ -137,7 +137,7 @@ def food_diet_status(row: sqlite3.Row, diet: str) -> bool | None:
 
 def recipe_ingredients(conn: sqlite3.Connection, recipe_id: str) -> list[dict]:
     rows = conn.execute(
-        """SELECT ri.food_id, ri.grams, ri.name, f.description, f.source, f.source_id, f.version
+        """SELECT ri.food_id, ri.grams, ri.name, f.description, f.category, f.source, f.source_id, f.version
            FROM recipe_ingredients ri JOIN foods f ON f.id = ri.food_id
            WHERE ri.recipe_id = ? ORDER BY ri.rowid""",
         (recipe_id,),
@@ -148,6 +148,7 @@ def recipe_ingredients(conn: sqlite3.Connection, recipe_id: str) -> list[dict]:
             "food_id": row["food_id"],
             "source_id": source_ref(row["source"], row["source_id"]),
             "description": row["description"],
+            "category": row["category"],
             "grams": row["grams"],
             "food_version": row["version"],
         }
@@ -179,9 +180,9 @@ def recipe_violations(conn: sqlite3.Connection, recipe_id: str, tags: list[str],
     for diet in diets:
         if not set(tags) & RECIPE_DIET_TAGS[diet]:
             problems.append(f"not {diet}")
-    texts = [f"{i['name']} {i['description']}" for i in recipe_ingredients(conn, recipe_id)]
+    ingredients = recipe_ingredients(conn, recipe_id)
     for term in exclude:
-        if any(mentions(text, term) for text in texts):
+        if any(ingredient_matches(term, i["name"], i["description"], i["category"]) for i in ingredients):
             problems.append(f"contains {term}")
     return problems
 

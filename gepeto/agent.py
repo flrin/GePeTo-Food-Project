@@ -51,7 +51,7 @@ MAX_MODEL_CALLS = 8       # five tools + an answer + repairs
 MAX_REPAIRS = 1           # repair attempts after a refused action (two refusals in a row end the loop)
 MAX_MESSAGE_CHARS = 1000
 HISTORY_MESSAGES = 8      # earlier user/assistant messages kept in the prompt
-PROMPT_VERSION = "w10.7"
+PROMPT_VERSION = "w11.5"
 
 MODEL_TOOLS = ("search_foods", "search_recipes", "calculate_meal", "get_daily_summary", "get_profile")
 WRITE_TOOLS = ("log_meal", "update_preferences")
@@ -77,13 +77,38 @@ YES = re.compile(r"^(yes|yeah|yep|yup|sure|ok|okay|confirm|confirmed|correct|ple
 NO = re.compile(r"^(no|nope|nah|don'?t|do not|cancel|never ?mind|stop|not now)\b")
 LOG_INTENT = re.compile(r"\b(log|logged|ate|eaten|had|add(ed)?\b.*\bdiary|track|save)\b")
 SUGGESTION = re.compile(r"\b(suggest|recommend|give me an? (?:breakfast|lunch|dinner|snack|meal|recipe)|"
-                        r"ideas?|what (?:breakfast|lunch|dinner|snack|meal)|what .* can i (?:make|eat|cook))\b")
+                        r"ideas?|what (?:breakfast|lunch|dinner|snack|meal)|what .* can i (?:make|eat|cook)|"
+                        r"what (?:can|should) i (?:have|eat|make|cook))\b")
 MEDICAL = re.compile(r"\b(diagnos\w*|symptoms?|tired|fatigue|sick|illness|disease|pain|dizzy|medication|"
-                     r"medicine|doctor|bloated|nause\w*|headaches?)\b")
-DISLIKE = re.compile(r"\b(dislike|don't like|do not like|hate|can't stand)\b")
+                     r"medicine|doctor|bloated|nause\w*|headaches?|supplements?|diabet\w*|pregnan\w*|"
+                     r"blood pressure|prescri\w*|dos(?:e|age)|insulin|kidney|cancer|eating disorder)\b")
+# A request to remove a profile entry ("remove them from my dislikes", "I'm not vegetarian anymore").
+REMOVE_INTENT = re.compile(r"\b(remove|delete|take (?:it|them|that) off|drop|no longer|anymore|any more)\b")
+# A request to delete or change a diary entry: there is no chat tool for it (the Diary tab has a button).
+DELETE_ENTRY = re.compile(r"\b(delete|remove|undo|erase|un-?log)\b.*\b(diary|logged|log|entry|entries|meal|"
+                          r"breakfast|lunch|dinner|snack)\b")
+# An answer that says something was written. Writes only happen after the user's yes, never in an answer.
+WRITE_CLAIM = re.compile(r"\b(?:has|have|was|were|is|are|i've|i have|i)\s+(?:been\s+|now\s+)?(?:removed|deleted|logged|"
+                         r"saved|added|updated|changed|recorded)\b|\b(?:removed|deleted) (?:\w+ ){0,3}from your", re.I)
+# A question about a food's values: it must be looked up in this request (the data may have changed).
+# An explicit request to change the profile: the only right action is propose_change.
+PROFILE_REQUEST = re.compile(r"\b(remember|update my profile|from my profile|to my profile|save that|"
+                             r"(?:change|set|lower|raise|increase|decrease|update) my)\b")
+# "there are no carbs or fat in chicken breast": an absence claim about a nutrient we DO store.
+STORED_ABSENCE = re.compile(r"\b(?:no|zero|without|free of|(?:doesn't|does not|don't|do not) (?:contain|have)(?: any)?)\s+"
+                            r"((?:carbs?|carbohydrates?|fat|fats|protein|calories)(?:\s+(?:or|and|nor)\s+"
+                            r"(?:carbs?|carbohydrates?|fat|fats|protein|calories))*)\b", re.I)
+NUTRIENT_KEYS = {"carb": "carbs_g", "carbs": "carbs_g", "carbohydrate": "carbs_g", "carbohydrates": "carbs_g",
+                 "fat": "fat_g", "fats": "fat_g", "protein": "protein_g", "calories": "kcal"}
+FOOD_QUESTION = re.compile(r"\b(calories|kcal|protein|carbs?|carbohydrates?|fat|macros|nutrients?|how much|how many)\b")
+# Phrases that only describe a reaction and must not turn an allergy into a medical question.
+ALLERGY = re.compile(r"\b(allergic|allergy|allergies|intoleran\w*|can'?t eat|cannot eat|can not eat|"
+                     r"not allowed to eat)\b")
+DISLIKE = re.compile(r"\b(dislikes?|don't like|do not like|hate|can't stand)\b")
 LIKE = re.compile(r"\b(like|love|enjoy|prefer)\b")
 CHANGE_INTENT = re.compile(r"\b(remember|save|update|change|set|dislikes?|don't like|do not like|hate|love|like|"
-                           r"allergic|allergy|intolerant|vegetarian|vegan|pescatarian|never suggest|target|became)\b")
+                           r"allergic|allergy|intolerant|vegetarian|vegan|pescatarian|never suggest|target|became|"
+                           r"remove|delete from my (?:profile|preferences)|anymore|no longer)\b")
 UNSTORED = re.compile(r"\b(vitamin \w+|vitamins|minerals?|sugars?|fib(?:er|re)|sodium|salt|cholesterol|iron|calcium|"
                       r"potassium|magnesium|zinc|caffeine|omega[- ]?3|saturated fat|trans fat|gluten)\b")
 SAYS_UNAVAILABLE = re.compile(r"not available|unavailable|n't (?:have|store|track)|do(?:es)? not (?:have|store|track)|"
@@ -96,8 +121,10 @@ DAY_QUESTION = re.compile(r"\b(today|left|remaining|so far|eaten|my day|target|m
 NUMBER_WORDS = {"one": 1, "a": 1, "an": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
                 "eight": 8, "nine": 9, "ten": 10, "half": 0.5, "couple": 2}
 NUMBER = re.compile(r"(?<![\w.])-?\d{1,3}(?:,\d{3})+(?:\.\d+)?|(?<![\w.])-?\d+(?:\.\d+)?")
-NOT_NUMBERS = re.compile(r"\b(?:usda|recipe):[\w-]+|\br\d{2}\b|\bpv_[0-9a-f]+\b|\d{4}-\d{2}-\d{2}")
-SOURCE_REF = re.compile(r"\b(?:usda:\d+|recipe:r\d+)\b")
+# A source id is "<source>:<id>": usda:171077, recipe:r08, user:skyr-plain-nonfat (imported foods).
+SOURCE_REF = re.compile(r"\b[a-z][a-z0-9_]*:[a-z0-9][a-z0-9_-]*\b")
+NOT_NUMBERS = re.compile(SOURCE_REF.pattern + r"|\br\d{2}\b|\bpv_[0-9a-f]+\b|\d{4}-\d{2}-\d{2}|"
+                         r"\b(?:per|each|every|/)\s*100\s*(?:g|grams?)\b")   # "per 100 g" is a unit, not a value
 KCAL_LIMIT = re.compile(r"\b(?:under|below|less than|at most|max(?:imum)?|up to|no more than)\s+(\d+(?:\.\d+)?)"
                         r"\s*(?:kcal|calories|cal)\b")
 PROTEIN_MIN = re.compile(r"\b(?:at least|min(?:imum)?|more than|over)\s+(\d+(?:\.\d+)?)\s*(?:g|grams?)\s*"
@@ -107,6 +134,17 @@ DIET_WORDS = {"vegetarian": ("vegetarian", "veggie", "meatless"),
               "vegan": ("vegan", "plant-based", "plant based"),
               "pescatarian": ("pescatarian",)}
 FISH_WORDS = ("fish", "seafood")
+# "without eggs or feta", "with no dairy", "nut-free": exclusions written in the message itself.
+EXCLUDE_IN_MESSAGE = re.compile(r"\b(?:without|with no|no|free of|avoiding|avoid)\s+(?:any\s+)?([a-z][a-z ,'-]*?)"
+                                r"(?=$|[.;!?]|\s+(?:for|in|at|under|below|over|with|please|today|tonight|that|which)\b)")
+FREE_IN_MESSAGE = re.compile(r"\b([a-z]+)[- ]free\b")
+NOT_INGREDIENTS = {"more", "less", "longer", "limit", "limits", "idea", "ideas", "preference", "rules", "meal",
+                   "recipe", "time", "cooking", "oven", "sugar added", "later"}
+# Words of a recipe request that are not ingredients (the diet and fish words become rules instead).
+RECIPE_WORDS = set(bm25_tokens(
+    "recipe recipes meal meals dish dishes food something idea ideas healthy high low quick easy light simple "
+    "breakfast lunch dinner snack tonight today vegan vegetarian veggie meatless plant based pescatarian fish "
+    "seafood suggest suggestion give make cook want would like please good nice"))
 
 
 class ToolCaller(Protocol):
@@ -283,8 +321,17 @@ def observe(name: str, arguments: dict, result: dict) -> dict:
                             "meal_type": r["meal_type"], "per_serving": _nutrients(r["per_serving"]),
                             "tags": r["tags"]} for r in result["results"]],
                "rules_applied": {k: v for k, v in result.get("applied_rules", {}).items() if v not in (None, [], "")}}
+        asked = [w for w in dict.fromkeys(bm25_tokens(arguments.get("query") or ""))
+                 if w not in QUESTION_WORDS | RECIPE_WORDS]
+        found = {w for r in result["results"] for w in bm25_tokens(
+            " ".join([r["title"], r["meal_type"], *r["tags"], *(i["name"] for i in r.get("ingredients", []))]))}
+        missing = [w for w in asked if w not in found]
         if not result["results"]:
             obs["note"] = "No recipe meets all the rules. Say so and suggest relaxing a limit."
+        elif missing:
+            obs["words_not_found"] = missing
+            obs["note"] = (f"None of these recipes has {' or '.join(missing)}: we have no such recipe that fits the "
+                           "rules. Say that first; you may then offer one of these as an alternative.")
         if result.get("unapplied_restrictions"):
             obs["not_checked"] = result["unapplied_restrictions"]
         return obs
@@ -307,6 +354,12 @@ def observe(name: str, arguments: dict, result: dict) -> dict:
                 "." if target is None or left is None else
                 f" of the {_num(target):g} kcal target, so {_num(left):g} kcal are left." if left >= 0 else
                 f" of the {_num(target):g} kcal target, which is exceeded by {_num(-left):g} kcal.")
+            macros = [(k[:-2], result["totals"].get(k), result["remaining"].get(k)) for k in NUTRIENTS[1:]]
+            if all(e is not None for _, e, _ in macros):
+                obs["in_words"] += " Eaten: " + ", ".join(f"{_num(e):g} g {n}" for n, e, _ in macros) + "."
+            if all(r is not None for _, _, r in macros):
+                obs["in_words"] += " Still left: " + ", ".join(
+                    f"{_num(r):g} g {n}" if r >= 0 else f"{n} exceeded by {_num(-r):g} g" for n, _, r in macros) + "."
         return obs
     if name == "get_profile":
         return {k: v for k, v in result.items() if k != "name"}
@@ -373,7 +426,9 @@ def user_numbers(texts: list[str]) -> set[float]:
     return numbers
 
 
-def check_meal_items(conv: Conversation, arguments: dict, user_texts: list[str], searched: set[str]) -> list[dict]:
+def check_meal_items(conv: Conversation, arguments: dict, user_texts: list[str], searched: set[str],
+                     suggestion: bool = True) -> list[dict]:
+    logging = bool(LOG_INTENT.search(user_texts[-1].lower()))
     """Refuse invented ids, unrelated foods and invented amounts. Returns the items to calculate."""
     items = arguments.get("items")
     if not isinstance(items, list) or not items:
@@ -387,6 +442,15 @@ def check_meal_items(conv: Conversation, arguments: dict, user_texts: list[str],
     words = {w for text in user_texts for w in bm25_tokens(text)}
     foods = [item for item in items if item.get("food_id") is not None]
     amounts = len(AMOUNT.findall(user_texts[-1].lower()))
+    if amounts == 1 and len(foods) > 1 and all(f.get("food_id") in conv.foods for f in foods):
+        # One amount, several foods: the model calculated every search result ("100 g of dry oats" ->
+        # oats, oat bran, oat oil...). Keep the one that shares the most words with the question;
+        # on a tie the earlier (better ranked) result wins.
+        asked = set(bm25_tokens(user_texts[-1])) - QUESTION_WORDS
+        best = max(foods, key=lambda f: (len(set(bm25_tokens(conv.foods[f["food_id"]])) & asked),
+                                         -foods.index(f)))
+        items = [item for item in items if item.get("food_id") is None] + [best]
+        foods = [best]
     if amounts and len(foods) > amounts:
         raise Refused("too_many_items", f"{len(foods)} foods for the {amounts} amount(s) the user gave",
                       f"The user gave {amounts} amount(s). Calculate exactly {amounts} food(s): for each amount, the "
@@ -409,7 +473,8 @@ def check_meal_items(conv: Conversation, arguments: dict, user_texts: list[str],
             raise Refused("unknown_id", f"recipe_id {recipe_id!r} did not come from a search_recipes result")
         amount = item.get("grams", item.get("servings"))
         if isinstance(amount, (int, float)) and not isinstance(amount, bool):
-            default_serving = "servings" in item and amount == 1
+            # 1 serving is the default portion of a suggestion, but "log some chicken" is not 1 serving
+            default_serving = "servings" in item and amount == 1 and (suggestion or not logging)
             if not default_serving and float(amount) not in said:
                 raise Refused("missing_quantity", f"the user never gave the amount {amount:g}")
     return items
@@ -431,6 +496,15 @@ def parse_limits(message: str) -> dict:
         limits["diet"] = diets[0]
     if any(re.search(rf"\b{w}\b", text) for w in FISH_WORDS):
         limits["require_tag"] = "pescatarian"  # the tag of fish and seafood dishes
+    excluded = []
+    for match in EXCLUDE_IN_MESSAGE.finditer(text):
+        for term in re.split(r",|\bor\b|\band\b|\bnor\b", match.group(1)):
+            term = term.strip(" '")
+            if term and term not in NOT_INGREDIENTS and len(term.split()) <= 3:
+                excluded.append(term)
+    excluded += [m.group(1) for m in FREE_IN_MESSAGE.finditer(text)]
+    if excluded:
+        limits["exclude_ingredients"] = list(dict.fromkeys(excluded))
     return limits
 
 
@@ -454,6 +528,8 @@ def ground_recipe_search(arguments: dict, message: str, user_texts: list[str], p
                                   or float(value) not in numbers):
             removed[key] = args.pop(key)
     excluded = args.get("exclude_ingredients")
+    if isinstance(excluded, str):   # Qwen sometimes sends "shrimp" instead of ["shrimp"]
+        excluded = args["exclude_ingredients"] = [t.strip() for t in excluded.split(",") if t.strip()]
     if excluded is not None:
         keep = [t for t in excluded if isinstance(t, str) and (mentions(said, t) or mentions(known, t))] \
             if isinstance(excluded, list) else []
@@ -465,7 +541,11 @@ def ground_recipe_search(arguments: dict, message: str, user_texts: list[str], p
                 args.pop("exclude_ingredients")
     if args.get("require_tag") is not None and args["require_tag"] != "pescatarian":
         removed["require_tag"] = args.pop("require_tag")
-    added = {k: v for k, v in parse_limits(message).items() if args.get(k) != v}
+    stated = parse_limits(message)
+    if "exclude_ingredients" in stated:  # merged with the model's own (grounded) exclusions
+        merged = list(dict.fromkeys(args.get("exclude_ingredients", []) + stated["exclude_ingredients"]))
+        stated["exclude_ingredients"] = merged
+    added = {k: v for k, v in stated.items() if args.get(k) != v}
     args.update(added)
     return args, {k: v for k, v in (("removed", removed), ("added", added)) if v}
 
@@ -490,19 +570,22 @@ def supported(number: float, allowed: set[float]) -> bool:
 
 
 def check_answer(conv: Conversation, action: dict, allowed_numbers: set[float],
-                 searched_recipes: set[str] | None, record_numbers: dict[str, set[float]]) -> list[dict]:
+                 searched_recipes: set[str] | None, record_numbers: dict[str, set[float]],
+                 searched_records: bool = False) -> list[dict]:
     """Return the validated sources, or raise Refused if the answer is not supported by the tools.
 
     Numbers may come from calculations, the diary, the profile and the user's words, and from the
     search results the answer cites. A number from a search result it does not cite is refused:
-    that is how a "closest record" (mozzarella for pizza) would otherwise slip into an answer."""
+    that is how a "closest record" (mozzarella for pizza) would otherwise slip into an answer.
+    An answer with values after a search (and no calculation, whose records are added for it) must
+    cite the record: "100 g of olive oil has 100 g of fat" passed in week 10 without a source."""
     text = action["message"]
     cited = list(dict.fromkeys([s for s in action.get("sources") or [] if isinstance(s, str)]
                                + SOURCE_REF.findall(text)))
     unknown = [s for s in cited if s not in conv.records]
     if unknown:
         raise Refused("unknown_source", f"sources not returned by any tool: {unknown}")
-    allowed = allowed_numbers | {100.0} | {n for s in cited for n in record_numbers.get(s, set())}
+    allowed = allowed_numbers | {n for s in cited for n in record_numbers.get(s, set())}
     unsupported = [n for n in (float(x.replace(",", "")) for x in NUMBER.findall(NOT_NUMBERS.sub(" ", text)))
                    if not supported(n, allowed)]
     if unsupported:
@@ -511,10 +594,16 @@ def check_answer(conv: Conversation, action: dict, allowed_numbers: set[float],
         outside = [s for s in cited if s.startswith("recipe:") and s.split(":", 1)[1] not in searched_recipes]
         if outside:
             raise Refused("unknown_source", f"{outside} were not in this search's results")
+    if not cited and searched_records and NUMBER.findall(NOT_NUMBERS.sub(" ", text)) \
+            and not SAYS_NOT_FOUND.search(text):
+        raise Refused("no_source", "the answer gives values from a search but cites no record",
+                      "Put the source_id of the record you used in 'sources'.")
     return [{"source_id": s, "label": conv.records[s]} for s in cited]
 
 
-SAYS_NOT_FOUND = re.compile(r"not in (?:our|the) (?:food )?database|couldn't find|could not find|n't have", re.I)
+SAYS_NOT_FOUND = re.compile(r"not in (?:our|the) (?:food |recipe )?(?:database|recipes)|couldn't find|could not find|"
+                            r"n't have|do not have|\bno (?:\w+ ){0,3}recipes?\b|none of (?:our|the) recipes|"
+                            r"not available", re.I)
 
 
 def not_found(observations: list) -> str | None:
@@ -527,10 +616,54 @@ def not_found(observations: list) -> str | None:
     return None
 
 
-def check_answer_covers(text: str, message: str, observations: list) -> None:
+def unmatched_food(observations: list) -> str | None:
+    """The query of the last food search if some of its food words were in no result
+    ("pumpkin spice latte": only "Pumpkin, raw" exists)."""
+    for name, args, obs in reversed(observations):
+        if name == "search_foods":
+            missing = [w for w in obs.get("words_not_found", []) if w not in GENERIC_FOOD_WORDS]
+            return args.get("query") if missing else None
+    return None
+
+
+def food_choices(observations: list) -> list[str]:
+    """The different records the last food search found for the food the user named (at most three),
+    so a clarification can ask which one it was instead of only asking for the grams."""
+    for name, args, obs in reversed(observations):
+        if name != "search_foods":
+            continue
+        if obs.get("words_not_found") and len(obs["words_not_found"]) == len(
+                [w for w in bm25_tokens(args.get("query", "")) if w not in QUESTION_WORDS]):
+            return []
+        asked = set(bm25_tokens(args.get("query", ""))) - QUESTION_WORDS - GENERIC_FOOD_WORDS
+        options = [r["description"] for r in obs["results"]
+                   if set(bm25_tokens(r["description"].split(",")[0])) & asked]
+        return list(dict.fromkeys(options))[:3]
+    return []
+
+
+def with_choices(text: str, observations: list) -> str:
+    options = food_choices(observations)
+    if len(options) < 2 or re.search(r"\bwhich\b", text, re.I):
+        return text
+    return f"{text} Which one was it: {'; '.join(options[:-1])} or {options[-1]}?"
+
+
+def missing_recipe(observations: list) -> list[str]:
+    """Words of the last recipe search that no result has ("lasagna", "chicken" for a vegetarian)."""
+    for name, _, obs in reversed(observations):
+        if name == "search_recipes":
+            return obs.get("words_not_found", [])
+    return []
+
+
+def check_answer_covers(text: str, message: str, observations: list, rules: dict | None = None) -> None:
     """The answer must say what the question needs: a nutrient we don't store is 'not available', and a
     day summary says what was eaten and, when the target is exceeded, that it is exceeded."""
-    unstored = UNSTORED.search(message.lower())
+    unstored = None if MEDICAL.search(message.lower()) else UNSTORED.search(message.lower())
+    if unstored and re.search(rf"\b0(?:\.0+)?\s*(?:g|mg|mcg|µg|iu)?\s*(?:of\s+)?{re.escape(unstored.group(0))}", text, re.I):
+        raise Refused("missing_nutrient", f"the answer gives 0 for {unstored.group(0)}, which we don't store",
+                      f"Never give a value for {unstored.group(0)}, not even 0. Say only that it is not available.")
     if unstored and ABSENCE_CLAIM.search(text):
         raise Refused("missing_nutrient", f"the answer claims something about {unstored.group(0)}, which we don't store",
                       f"Don't say the food has or lacks {unstored.group(0)}: we don't know. Say only that the value is "
@@ -538,12 +671,34 @@ def check_answer_covers(text: str, message: str, observations: list) -> None:
     if unstored and not SAYS_UNAVAILABLE.search(text):
         raise Refused("missing_nutrient", f"the answer does not say that {unstored.group(0)} is not available",
                       f"Say that {unstored.group(0)} is not available: we only store kcal, protein, carbs and fat.")
+    calcs = [obs for name, _, obs in observations if name == "calculate_meal"]
+    if calcs:
+        for match in STORED_ABSENCE.finditer(text):
+            for word in re.findall(r"[a-z]+", match.group(1).lower()):
+                key = NUTRIENT_KEYS.get(word)
+                value = calcs[-1]["totals"].get(key) if key else None
+                if value:  # the calculation says there is some
+                    raise Refused("false_absence", f"the answer says there is no {word}, but the calculation has {value:g}",
+                                  f"Don't say there is no {word}: the calculation has {value:g}. Copy the values.")
+    food = unmatched_food(observations)
+    if food and not SAYS_NOT_FOUND.search(text) and not NUMBER.findall(NOT_NUMBERS.sub(" ", text)):
+        raise Refused("missing_food", f"{food} was not found, and the answer does not say so",
+                      f"Say: \"{food.capitalize()} is not in our food database.\" Then ask for the ingredients and grams.")
+    missing = missing_recipe(observations)
+    if missing and not SAYS_NOT_FOUND.search(text):
+        why = f" with your rules ({', '.join(rules['diets'] + ['no ' + e for e in rules['exclude']])})" \
+            if rules and (rules["diets"] or rules["exclude"]) else ""
+        raise Refused("missing_recipe", f"no recipe found has {' or '.join(missing)}, and the answer does not say so",
+                      f"Start with: \"We don't have a {' '.join(missing)} recipe that fits{why}.\" Then you may offer "
+                      "one of the results as an alternative.")
     days = [obs for name, _, obs in observations if name == "get_daily_summary"]
     if days and DAY_QUESTION.search(message.lower()) and days[-1].get("in_words"):
         day = days[-1]
         eaten, left = day["eaten"]["kcal"], day["left"]["kcal"]
         numbers = [float(n.replace(",", "")) for n in NUMBER.findall(NOT_NUMBERS.sub(" ", text))]
         eaten_values = {v for v in day["eaten"].values() if v is not None}
+        if re.search(r"\b(calories|kcal)\b", message.lower()) and eaten is not None:
+            eaten_values = {eaten}   # a calorie question needs the calories eaten, not only the macros
         mentions_eaten = any(supported(n, eaten_values) for n in numbers if n != 0) or eaten == 0
         wrong_way = left is not None and left < 0 and any(supported(n, {-left}) for n in numbers) \
             and not OVER.search(text)
@@ -578,16 +733,47 @@ def classify_confirmation(message: str) -> str | None:
     return None
 
 
-def canonical_change(change: dict, message: str) -> dict:
+TARGET_WORDS = {"kcal_target": r"\b(calorie|calories|kcal|energy)\b", "protein_target_g": r"\bprotein\b",
+                "carbs_target_g": r"\b(carb|carbs|carbohydrates?)\b", "fat_target_g": r"\bfats?\b"}
+
+
+def canonical_change(change: dict, message: str, profile: dict | None = None) -> dict:
     """Put the user's words in the form the profile rules understand: diets are restrictions,
-    an allergy is 'no shrimp', a dislike is 'dislikes mushrooms'."""
+    an allergy ("allergic to", "can't eat") is 'no peanuts' in restrictions, a dislike is
+    'dislikes mushrooms'. A removal names the entry the profile actually has."""
     change = dict(change)
     value, text = change.get("value"), message.lower()
-    if not isinstance(value, str) or change.get("op") == "set":
+    if change.get("op") == "set" or change.get("field") in TARGET_WORDS:
+        named = [f for f, pattern in TARGET_WORDS.items() if re.search(pattern, text)]
+        if len(named) == 1:  # "set my protein target to 160 g" is the protein target, whatever the model chose
+            change["field"], change["op"] = named[0], "set"
+        if isinstance(value, str) and NUMBER.search(value):
+            change["value"] = float(NUMBER.search(value).group(0).replace(",", ""))
+        return change
+    if not isinstance(value, str):
         return change
     value = " ".join(value.lower().split())
+    flip = change.get("op") == "add" and REMOVE_INTENT.search(text) and profile is not None
+    if (change.get("op") == "remove" or flip) and profile is not None:
+        stored = [(f, entry) for f in ("restrictions", "preferences") for entry in profile.get(f, [])]
+        if not any(entry == value for _, entry in stored):
+            core = EXCLUDE_PATTERN.match(value).group(1) if EXCLUDE_PATTERN.match(value) else \
+                value.removeprefix("likes ")
+            hits = [(f, entry) for f, entry in stored if mentions(entry, core)]
+            if len(hits) == 1:   # "remove them from my dislikes" is often proposed as an add
+                change["field"], change["value"] = hits[0]
+                change["op"] = "remove"
+                return change
+        elif flip:
+            change["op"] = "remove"
+            return {**change, "value": value}
     if value in DIET_WORDS:
         change["field"] = "restrictions"
+    elif ALLERGY.search(text) and change.get("op") != "remove":
+        core = EXCLUDE_PATTERN.match(value).group(1) if EXCLUDE_PATTERN.match(value) else value
+        # "shrimp allergy" -> "shrimp": the rule must name the ingredient, or it filters nothing
+        core = re.sub(r"\b(allerg(?:y|ies|ic)|intoleran\w*|to)\b", " ", core)
+        change["field"], value = "restrictions", f"no {' '.join(core.split())}"
     elif not EXCLUDE_PATTERN.match(value) and not value.startswith("likes "):
         if change.get("field") == "restrictions":
             value = f"no {value}"
@@ -600,17 +786,26 @@ def canonical_change(change: dict, message: str) -> dict:
 
 
 def describe_change(change: dict) -> str:
-    field_name = change["field"].replace("_", " ")
+    field_name = {"kcal_target": "calorie target (kcal)", "protein_target_g": "protein target (g)",
+                  "carbs_target_g": "carbs target (g)", "fat_target_g": "fat target (g)"}.get(
+        change["field"], change["field"].replace("_", " "))
     if change["op"] == "set":
         return f"set your {field_name} to {change['value']:g}"
     return f"{change['op']} '{change['value']}' {'to' if change['op'] == 'add' else 'from'} your {field_name}"
 
 
-def fallback_text(observations: list[tuple[str, dict, dict]], about_day: bool, unstored: str | None = None) -> str:
+def best_match(results: list[dict], words: set[str]) -> dict:
+    """The result sharing the most words with the user's message; the better ranked one on a tie."""
+    return max(results, key=lambda r: (len(set(bm25_tokens(r["description"])) & words), -results.index(r)))
+
+
+def fallback_text(observations: list[tuple[str, dict, dict]], about_day: bool, unstored: str | None = None,
+                  message: str = "") -> str:
     """The checked result of the last tool, in a fixed template (Milestone 2, section 3)."""
     if unstored:
-        foods = [obs["results"][0] for name, _, obs in observations if name == "search_foods" and obs["results"]
-                 and not obs.get("words_not_found")]
+        words = set(bm25_tokens(message)) - QUESTION_WORDS
+        foods = [best_match(obs["results"], words) for name, _, obs in observations
+                 if name == "search_foods" and obs["results"] and not obs.get("words_not_found")]
         about = f" for {foods[-1]['description']} ({foods[-1]['source_id']})" if foods else ""
         return (f"{unstored.capitalize()} is not available{about}: we only store kcal, protein, carbs and fat, "
                 "so I can't give a value.")
@@ -632,8 +827,15 @@ def fallback_text(observations: list[tuple[str, dict, dict]], about_day: bool, u
             return "Here is the checked calculation:\n" + "\n".join(lines) + f"\nTotal: {amounts(obs['totals'])}.{note}"
         if name == "search_recipes" and obs["results"]:
             first = obs["results"][0]
-            return (f"A recipe that meets your rules: {first['title']} ({first['source_id']}), "
-                    f"{amounts(first['per_serving'])} per serving (estimates).")
+            rules = [*obs["rules_applied"].get("diets", []),
+                     *(f"no {t}" for t in obs["rules_applied"].get("exclude_ingredients", []))]
+            why = f" your rules ({', '.join(rules)})" if rules else " your request"
+            missing = f"We don't have a {' '.join(obs['words_not_found'])} recipe that fits{why}. " \
+                if obs.get("words_not_found") else ""
+            unchecked = f" I could not check {', '.join(repr(t) for t in obs['not_checked'])}." \
+                if obs.get("not_checked") else ""
+            return (f"{missing}A recipe that meets your rules: {first['title']} ({first['source_id']}), "
+                    f"{amounts(first['per_serving'])} per serving (estimates).{unchecked}")
         if name == "search_recipes":
             return "No recipe meets all of these rules. You could relax one of the limits."
         if name == "search_foods" and obs["results"]:
@@ -721,6 +923,8 @@ class Agent:
                     write: bool = False, by: str = "model") -> dict:
         started = time.perf_counter()
         kind = "write" if write else "tool"
+        if name == "calculate_meal" and not arguments.get("date"):
+            arguments["date"] = conv.date   # the chat's day, so a saved meal goes to the day the user is on
         try:
             result = await self.tools.call(name, arguments)
         except GepetoError as exc:
@@ -753,6 +957,16 @@ class Agent:
     # ---- the bounded loop
 
     async def _loop(self, conv: Conversation, message: str, trace: Trace) -> Reply:
+        if DELETE_ENTRY.search(message.lower()) and not re.search(r"\b(profile|preferences?|dislikes?|restrictions?)\b",
+                                                                   message.lower()):
+            trace.add("routed", to="no_chat_tool", reason="deleting or changing diary entries is not a chat tool")
+            return Reply("I can't delete or change diary entries from the chat. You can delete a meal in the Diary "
+                         "tab (the Delete button next to it). Nothing was changed.", "answer")
+        if MEDICAL.search(message.lower()) and not ALLERGY.search(message.lower()) \
+                and not PROFILE_REQUEST.search(message.lower()):   # "I'm allergic, it makes me sick. Remember it."
+            trace.add("routed", to="medical_reply", reason="medical question: no tools, no advice from the model")
+            return Reply("I can't help with medical questions like that. Please talk to a doctor; I can help you "
+                         "track what you eat.", "answer")
         try:
             profile = await self._call(conv, trace, "get_profile", {}, by="controller")
         except GepetoError as exc:
@@ -760,7 +974,10 @@ class Agent:
         system = SYSTEM_PROMPT.format(date=conv.date, profile=profile_context(profile))
         messages = [{"role": "system", "content": system}, *conv.history[-(HISTORY_MESSAGES + 1):]]
         user_texts = [m["content"] for m in conv.history if m["role"] == "user"]
-        allowed = numbers_in(observe("get_profile", {}, profile)) | user_numbers(user_texts)
+        # The profile's targets may be quoted only when the question is about the day or the targets:
+        # in week 10 a suggestion said "under 400 kcal and 100 g of protein" (100 g = the daily target).
+        allowed = user_numbers(user_texts) | (numbers_in(observe("get_profile", {}, profile))
+                                              if DAY_QUESTION.search(message.lower()) else set())
         state = {"observations": [], "tool_calls": 1, "preview": None, "searched_recipes": None}
         record_numbers: dict[str, set[float]] = {}   # numbers of each search result, by source id
         searched: set[str] = set()                    # words of the food searches made so far
@@ -783,8 +1000,11 @@ class Agent:
                     if medical:
                         raise Refused("medical", "this is a medical question",
                                       "Answer that you can't help with medical questions and suggest a doctor.")
+                    if PROFILE_REQUEST.search(message.lower()) and not suggestion and name != "get_profile":
+                        raise Refused("change_first", "the user asked to change the profile",
+                                      "Reply with propose_change, with the field and the value the user wrote.")
                     if name == "calculate_meal":
-                        items = check_meal_items(conv, arguments, user_texts, searched)
+                        items = check_meal_items(conv, arguments, user_texts, searched, suggestion)
                         if items != arguments["items"]:
                             trace.add("adjusted", tool=name, removed={"items": arguments["items"]},
                                       added={"items": items})
@@ -797,8 +1017,18 @@ class Agent:
                     elif name == "get_daily_summary" and not arguments.get("date"):
                         arguments["date"] = conv.date
                 elif action["action"] == "answer":
-                    sources = check_answer(conv, action, allowed, state["searched_recipes"], record_numbers)
-                    check_answer_covers(action["message"], message, state["observations"])
+                    if WRITE_CLAIM.search(action["message"]):
+                        raise Refused("claims_write", "the answer says something was saved or removed, but nothing was",
+                                      "You can't change the diary or the profile yourself. Don't say anything was "
+                                      "saved, logged or removed.")
+                    if not state["observations"] and FOOD_QUESTION.search(message.lower()) and not medical \
+                            and not DAY_QUESTION.search(message.lower()) and not CHANGE_INTENT.search(message.lower()):
+                        raise Refused("search_first", "a question about a food needs a lookup in this request",
+                                      "Call search_foods for the food now: the database may have changed since "
+                                      "earlier in the conversation.")
+                    sources = check_answer(conv, action, allowed, state["searched_recipes"], record_numbers,
+                                           searched_records=bool(record_numbers) and state["preview"] is None)
+                    check_answer_covers(action["message"], message, state["observations"], profile["dietary_rules"])
                 elif action["action"] == "ask_user" and medical:
                     raise Refused("medical", "this is a medical question",
                                   "Don't ask for details. Answer that you can't help with medical questions and "
@@ -812,13 +1042,28 @@ class Agent:
                                   "Don't change the profile. Answer the user's question.")
                 elif action["action"] == "propose_change":
                     try:
-                        change = normalize_change(canonical_change(action["change"], message))
+                        change = normalize_change(canonical_change(action["change"], message, profile))
                     except ProfileError as exc:
-                        raise Refused("invalid_input", str(exc)) from exc
+                        raise Refused("invalid_change", _readable(str(exc), action["change"].get("field"))) from exc
+                    if change["field"] in ("preferences", "restrictions"):
+                        core = re.sub(r"^(?:no|dislikes?|likes|avoid|allergic to)\s+", "", change["value"])
+                        if not any(mentions(message, word) for word in core.split() if len(word) > 2) \
+                                and not (change["op"] == "remove"):
+                            raise Refused("not_asked", f"the user did not mention '{core}'",
+                                          "Only propose what the user asked for, in their words. Otherwise answer.")
+                    if change["op"] == "set" and change["value"] not in user_numbers([message]):
+                        raise Refused("invented_value", f"the user did not write {change['value']:g}",
+                                      "Use exactly the number the user wrote, or ask_user for it.")
             except Refused as refusal:
                 trace.add("refused", code=refusal.code, reason=refusal.message)
                 last_refusal, repairs = refusal, repairs + 1
-                if repairs > MAX_REPAIRS:
+                if repairs > MAX_REPAIRS or refusal.code == "invalid_change":  # nothing for the model to repair
+                    if refusal.code == "search_first" and suggestion:
+                        await self._controller_search(conv, trace, state, message, user_texts, profile)
+                    elif refusal.code == "search_first" and FOOD_QUESTION.search(message.lower()):
+                        await self._controller_lookup(conv, trace, state, message)
+                    if state["preview"] is None and refusal.code in ("unsupported_number", "search_first"):
+                        await self._controller_calculate(conv, trace, state, message)
                     return self._give_up(conv, state, message, trace, refusal)
                 messages += [{"role": "assistant", "content": out.content},
                              {"role": "tool", "content": json.dumps({"error": refusal.message,
@@ -867,17 +1112,81 @@ class Agent:
                 missing = not_found(state["observations"])
                 if missing and not SAYS_NOT_FOUND.search(text):
                     text = f"I couldn't find {missing} in our food database. {text}"
+                elif not missing:
+                    text = with_choices(text, state["observations"])
                 return Reply(text, "clarify")
             if kind == "propose_change":
                 summary = describe_change(change)
                 conv.pending = PendingWrite(id=uuid.uuid4().hex[:12], kind="preference", summary=summary,
                                             change=change, announced=True)
                 return Reply(f"Should I {summary}? Reply yes or no.", "confirm")
-            reply = Reply(action["message"].strip(), "answer", sources=sources)
+            text = action["message"].strip()
+            if text.endswith("?") and not sources and not NUMBER.findall(NOT_NUMBERS.sub(" ", text)) \
+                    and state["preview"] is None and not SAYS_NOT_FOUND.search(text):
+                # "Please specify which rice you meant?" sent as an answer is a clarification question
+                return Reply(with_choices(text, state["observations"]), "clarify")
+            reply = Reply(text, "answer", sources=sources)
+            unchecked = list(dict.fromkeys(t for n, _, o in state["observations"] if n == "search_recipes"
+                                           for t in o.get("not_checked", [])))
+            unsaid = [t for t in unchecked if not re.search(re.escape(re.split(r"[- ]", t)[0]), reply.text, re.I)]
+            if unsaid:
+                reply.text += (f"\n\nNote: I could not check {', '.join(repr(t) for t in unsaid)} (we have no data on "
+                               "it), so please check the ingredients yourself.")
+                trace.add("note_added", unchecked=unsaid)
             await self._preview_suggestion(conv, trace, state, reply)
             return self._with_preview(conv, reply, state["preview"], message)
         return self._give_up(conv, state, message, trace,
                              last_refusal or Refused("too_many_steps", "the model did not finish"))
+
+    async def _controller_search(self, conv: Conversation, trace: Trace, state: dict, message: str,
+                                 user_texts: list[str], profile: dict) -> None:
+        """The model kept asking instead of searching: search with the user's own limits, so the
+        reply can still be a rule-checked recipe (in the fixed template)."""
+        arguments, _ = ground_recipe_search({"query": message}, message, user_texts, profile)
+        try:
+            result = await self._call(conv, trace, "search_recipes", arguments, by="controller")
+        except GepetoError:
+            return
+        state["tool_calls"] += 1
+        state["observations"].append(("search_recipes", arguments, observe("search_recipes", arguments, result)))
+        state["searched_recipes"] = {r["recipe_id"] for r in result["results"]}
+
+    async def _controller_lookup(self, conv: Conversation, trace: Trace, state: dict, message: str) -> None:
+        """The model kept answering a food question from the conversation instead of searching
+        (after an import it repeated "couldn't find skyr"): search with the user's words."""
+        query = " ".join(w for w in re.findall(r"[a-z][a-z'-]*", message.lower())
+                         if w not in QUESTION_WORDS and w not in {"how", "in", "is", "are", "of", "the", "what", "s"})
+        if not query or state["tool_calls"] >= MAX_TOOL_CALLS:
+            return
+        try:
+            result = await self._call(conv, trace, "search_foods", {"query": query}, by="controller")
+        except GepetoError:
+            return
+        state["tool_calls"] += 1
+        state["observations"].append(("search_foods", {"query": query}, observe("search_foods", {"query": query}, result)))
+
+    async def _controller_calculate(self, conv: Conversation, trace: Trace, state: dict, message: str) -> None:
+        """The user gave one amount of one food and a search found it, but the model's answers kept
+        failing the number check: calculate it here, so the reply is the checked calculation."""
+        amounts = AMOUNT.findall(message.lower())
+        searches = [obs for name, _, obs in state["observations"] if name == "search_foods"]
+        if len(amounts) != 1 or len(searches) != 1 or not searches[0]["results"] \
+                or unmatched_food(state["observations"]) or state["tool_calls"] >= MAX_TOOL_CALLS:
+            return
+        asked = set(bm25_tokens(message)) - QUESTION_WORDS
+        results = searches[0]["results"]
+        best = max(results, key=lambda r: (len(set(bm25_tokens(r["description"])) & asked), -results.index(r)))
+        grams = float(re.match(r"\d+(?:\.\d+)?", amounts[0]).group(0))
+        if amounts[0].rstrip().endswith("ml"):
+            return  # millilitres are not grams
+        arguments = {"items": [{"food_id": best["food_id"], "grams": grams}]}
+        try:
+            result = await self._call(conv, trace, "calculate_meal", arguments, by="controller")
+        except GepetoError:
+            return
+        state["tool_calls"] += 1
+        state["preview"] = result
+        state["observations"].append(("calculate_meal", arguments, observe("calculate_meal", arguments, result)))
 
     async def _preview_suggestion(self, conv: Conversation, trace: Trace, state: dict, reply: Reply) -> None:
         """A suggested recipe gets a 1-serving preview, so the user can save it with one click."""
@@ -909,6 +1218,7 @@ class Agent:
             if item["source_id"] not in [s["source_id"] for s in reply.sources]:
                 reply.sources.append({"source_id": item["source_id"], "label": item["label"]})
         if logging:
+            reply.text = re.sub(r"\s*[^.?!\n]*\?\s*Reply yes or no\.?\s*$", "", reply.text)  # the model's own ask
             reply.text += f"\n\nShould I {conv.pending.summary}? Reply yes or no."
         return reply
 
@@ -917,9 +1227,13 @@ class Agent:
             trace.add("fallback", reason="medical")
             return Reply("I can't help with medical questions like that. Please talk to a doctor; I can help you "
                          "track what you eat.", "answer")
+        if refusal.code == "invalid_change":
+            trace.add("fallback", reason="invalid_change")
+            return Reply(f"I can't save that: {refusal.message}. Nothing was changed.", "answer")
         if refusal.code == "missing_quantity":
             trace.add("fallback", reason="missing_quantity")
-            return Reply("How much was it, in grams (or servings for a recipe)? And was it raw or cooked?", "clarify")
+            return Reply(with_choices("How much was it, in grams (or servings for a recipe)? And was it raw or cooked?",
+                                      state["observations"]), "clarify")
         if not state["observations"]:
             trace.add("gave_up", reason=refusal.code)
             return Reply("Sorry, I couldn't work out how to do that. Could you say the food and the grams, or "
@@ -927,7 +1241,7 @@ class Agent:
         trace.add("fallback", reason=refusal.code)
         unstored = UNSTORED.search(message.lower())
         reply = Reply(fallback_text(state["observations"], bool(DAY_QUESTION.search(message.lower())),
-                                    unstored.group(0) if unstored else None), "fallback")
+                                    unstored.group(0) if unstored else None, message), "fallback")
         reply.sources = [{"source_id": ref, "label": conv.records[ref]} for ref in dict.fromkeys(
             SOURCE_REF.findall(reply.text)) if ref in conv.records]
         return self._with_preview(conv, reply, state["preview"], message)
@@ -941,6 +1255,16 @@ class Agent:
         reply.trace = trace.finish(reply)
         conv.traces.append(reply.trace)
         return reply
+
+
+def _readable(error: str, field_name: str | None = None) -> str:
+    """'v must be between 500 and 10000' -> 'the calorie target must be between 500 and 10000'."""
+    names = {"kcal_target": "the calorie target", "protein_target_g": "the protein target (g)",
+             "carbs_target_g": "the carbs target (g)", "fat_target_g": "the fat target (g)"}
+    error = re.sub(r"^v\b", names.get(field_name or "", "the value"), error)
+    for key, name in names.items():
+        error = re.sub(rf"\b{key}\b", name, error)
+    return error
 
 
 def _past(summary: str) -> str:
