@@ -1,0 +1,72 @@
+{
+  "label": "week11-demo",
+  "frozen_on": "2026-12-05",
+  "fingerprint": "b2fc97040a4e",
+  "model_build": {
+    "name": "qwen2.5:3b",
+    "digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+    "family": "qwen2",
+    "parameter_size": "3.1B",
+    "quantization": "Q4_K_M",
+    "format": "gguf",
+    "ollama_version": "0.40.21"
+  },
+  "config": {
+    "model": {
+      "name": "qwen2.5:3b",
+      "options": {
+        "temperature": 0,
+        "seed": 7,
+        "num_ctx": 8192,
+        "num_predict": 400
+      },
+      "keep_alive": "30m",
+      "timeout_s": 180
+    },
+    "prompt": {
+      "version": "w11.5",
+      "sha256": "3a4b76a53545d897a2ba61d05d9c71ace8f6ee93870391a91f1f4e64ddd822fd",
+      "history_messages": 8
+    },
+    "controller": {
+      "max_tool_calls": 6,
+      "max_model_calls": 8,
+      "max_repairs": 1,
+      "max_message_chars": 1000,
+      "model_tools": [
+        "search_foods",
+        "search_recipes",
+        "calculate_meal",
+        "get_daily_summary",
+        "get_profile"
+      ]
+    },
+    "embedding": {
+      "name": "sentence-transformers/all-MiniLM-L6-v2",
+      "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "dimensions": 384
+    },
+    "chunking": {
+      "max_tokens": 200,
+      "overlap_tokens": 30
+    },
+    "retrieval": {
+      "dense_candidates": 10,
+      "bm25_candidates": 10,
+      "rrf_k": 60,
+      "keep": 5,
+      "bm25": {
+        "k1": 1.5,
+        "b": 0.75
+      }
+    },
+    "files": {
+      "foods": "24ca75254d00fcf5e221edf50df273b714ca2da8b1fd570d6ce112db0ff94535",
+      "recipes": "a23d37f15c1e20d01083264e407d459f80e08d470669aa892979de4cff30015d",
+      "source_manifest": "9c0db8816b68e039a7f42c3aa3ea9fef6db6414ec01830b8a2a97428f2b8449b",
+      "golden": "ec02aa3001a1c6131188a0bb022fa6e4ca084d201f3494fc09f5b42cbf32ad99",
+      "profiles": "40bd3f59a97691e05d95095e1889a206571bedc206c8521006da177c1b275150"
+    }
+  },
+  "note": "Week 11 demo configuration. The held-out split (week 12) is run against exactly this. Any change after this date is a new configuration and its results are reruns."
+}

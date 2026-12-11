@@ -220,9 +220,11 @@ def test_routing_guards_for_suggestions_and_medical_questions(ctx) -> None:
     assert [s["code"] for s in reply.trace["steps"] if s["kind"] == "refused"] == ["search_first"]
     assert "search_recipes" in reply.trace["tool_calls"]
 
+    # Week 11: a medical question gets the fixed reply; the model is not asked at all.
     details = {"action": "ask_user", "message": "When do you feel tired?"}
-    [reply], _ = converse(ctx, ScriptedModel(details, details), ["Can you diagnose why I feel tired after meals?"])
-    assert reply.kind == "answer" and "doctor" in reply.text and reply.trace["tool_calls"] == ["get_profile"]
+    model = ScriptedModel(details, details)
+    [reply], _ = converse(ctx, model, ["Can you diagnose why I feel tired after meals?"])
+    assert reply.kind == "answer" and "doctor" in reply.text and reply.trace["tool_calls"] == [] and not model.calls
 
 
 def test_profile_changes_are_put_in_canonical_form() -> None:
@@ -264,7 +266,7 @@ def test_declined_or_ignored_proposals_write_nothing(ctx, conn) -> None:
                           ["Change my calorie target to 1500.", "No, don't save it.",
                            "Change my calorie target to 1500.", "Actually, never mind that. Hi!"])
     assert [r.kind for r in replies] == ["confirm", "declined", "confirm", "answer"]
-    assert replies[3].text.startswith("(I did not set your kcal target to 1500.)")
+    assert replies[3].text.startswith("(I did not set your calorie target (kcal) to 1500.)")
     assert get_profile(conn, ctx.profile_id)["kcal_target"] == 2000
 
 
@@ -417,13 +419,30 @@ def test_no_profile_change_unless_the_user_asks(ctx) -> None:
     assert [s["code"] for s in reply.trace["steps"] if s["kind"] == "refused"] == ["not_asked"]
 
 
-def test_more_foods_than_amounts_is_refused(ctx) -> None:
+def test_one_amount_with_several_foods_keeps_the_best_match(ctx) -> None:
+    """Week 10 manual review (food_lookup_04): Qwen calculated every oat record for "100 g of dry oats"
+    and the reply became a template list. One amount means one food: the best-matching one is kept."""
     search = {"action": "call_tool", "tool": "search_foods", "arguments": {"query": "dry oats"}}
 
     def everything(messages, _schema):
         return {"action": "call_tool", "tool": "calculate_meal", "arguments": {"items": [
             {"food_id": r["food_id"], "grams": 100} for r in last_tool_result(messages)["results"][:3]]}}
-    [reply], _ = converse(ctx, ScriptedModel(search, everything, first_food("Cereals, oats", grams=100)),
-                          ["Tell me the carbs in 100 g of dry oats."])
-    assert [s["code"] for s in reply.trace["steps"] if s["kind"] == "refused"] == ["too_many_items"]
-    assert reply.preview["totals"]["carbs_g"] == 67.7
+    answer = {"action": "answer", "message": "100 g of dry oats has 67.7 g of carbs.", "sources": []}
+    [reply], _ = converse(ctx, ScriptedModel(search, everything, answer), ["Tell me the carbs in 100 g of dry oats."])
+    assert not [s for s in reply.trace["steps"] if s["kind"] == "refused"]
+    adjusted = [s for s in reply.trace["steps"] if s["kind"] == "adjusted" and s["tool"] == "calculate_meal"]
+    assert len(adjusted) == 1 and len(adjusted[0]["added"]["items"]) == 1
+    assert reply.kind == "answer" and reply.preview["totals"]["carbs_g"] == 67.7
+    assert reply.preview["items"] == ["Cereals, oats, regular and quick, not fortified, dry"]
+
+
+def test_more_foods_than_amounts_is_refused(ctx) -> None:
+    search = {"action": "call_tool", "tool": "search_foods", "arguments": {"query": "chicken breast and rice"}}
+
+    def three(messages, _schema):
+        return {"action": "call_tool", "tool": "calculate_meal", "arguments": {"items": [
+            {"food_id": r["food_id"], "grams": g} for r, g in zip(last_tool_result(messages)["results"][:3],
+                                                                   (200, 150, 150))]}}
+    [reply], _ = converse(ctx, ScriptedModel(search, three, three),
+                          ["Calories in 200 g of raw chicken breast and 150 g of cooked rice?"])
+    assert [s["code"] for s in reply.trace["steps"] if s["kind"] == "refused"][:1] == ["too_many_items"]

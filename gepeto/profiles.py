@@ -15,6 +15,24 @@ LIST_FIELDS = ("preferences", "restrictions")
 BODY_FIELDS = ("sex", "age", "height_cm", "weight_kg", "activity_factor", "goal")
 DIETS = ("vegan", "vegetarian", "pescatarian")  # strictest first
 EXCLUDE_PATTERN = re.compile(r"^(?:no|dislikes?|avoid|allergic to|not)\s+(.+)$")
+FREE_PATTERN = re.compile(r"^(.+?)[- ]free$")      # "dairy-free", "nut free"
+ALLERGY_PATTERN = re.compile(r"^(.+?)\s+(?:allergy|allergies|intolerance)$")   # "shrimp allergy"
+UNCHECKABLE = ("gluten", "wheat", "soy", "sesame", "sodium", "salt", "sugar")  # no data to check these
+# Food groups a user names instead of an ingredient. They are matched on the USDA category and
+# description of each ingredient, so "no dairy" also catches butter, feta and parmesan.
+FOOD_GROUPS = {
+    "dairy": {"categories": ("Dairy and Egg Products",), "not_first_word": ("egg",)},
+    "lactose": {"categories": ("Dairy and Egg Products",), "not_first_word": ("egg",)},
+    "meat": {"categories": ("Poultry Products", "Beef Products", "Pork Products",
+                            "Lamb, Veal, and Game Products", "Sausages and Luncheon Meats")},
+    "seafood": {"categories": ("Finfish and Shellfish Products",)},
+    "fish": {"first_words": ("fish",)},
+    "shellfish": {"first_words": ("crustaceans", "mollusks"),
+                  "words": ("shrimp", "crab", "lobster", "mussel", "clam", "oyster", "scallop", "prawn")},
+    # tree nuts and peanuts together: for an allergy, leaving out too much is the safe side
+    "nuts": {"first_words": ("nuts",), "words": ("peanut", "almond", "walnut", "cashew", "hazelnut", "pecan",
+                                                 "pistachio")},
+}
 MAX_LIST_ITEM = 80
 
 
@@ -192,14 +210,37 @@ def dietary_rules(profile: dict) -> dict:
         if text in DIETS:
             diets.append(text)
             continue
-        match = EXCLUDE_PATTERN.match(text)
-        if match:
-            exclude.append(match.group(1).strip())
+        match = EXCLUDE_PATTERN.match(text) or FREE_PATTERN.match(text) or ALLERGY_PATTERN.match(text)
+        term = match.group(1).strip() if match else None
+        if term:  # "no shrimp allergy" -> "shrimp": the term must name an ingredient to filter anything
+            term = re.sub(r"\s+(?:allergy|allergies|intolerance)$", "", term)
+        if term and (term in UNCHECKABLE or term.rstrip("s") in UNCHECKABLE):
+            unapplied.append(text)
+        elif term:
+            exclude.append(term)
         elif text.startswith("likes "):
             continue  # a positive preference, nothing to filter
         else:
             unapplied.append(text)
     return {"diets": diets, "exclude": exclude, "unapplied": unapplied}
+
+
+def food_group(term: str) -> dict | None:
+    term = term.lower().strip()
+    return FOOD_GROUPS.get(term) or FOOD_GROUPS.get(term.rstrip("s")) or FOOD_GROUPS.get(term + "s")
+
+
+def ingredient_matches(term: str, name: str, description: str, category: str | None) -> bool:
+    """Does this ingredient fall under an excluded term: a word ("mushrooms") or a group ("dairy")?"""
+    group = food_group(term)
+    if group is None:
+        return mentions(f"{name} {description}", term)
+    first = description.split(",")[0].strip().lower()
+    if category in group.get("categories", ()) and first not in group.get("not_first_word", ()):
+        return True
+    if first in group.get("first_words", ()):
+        return True
+    return any(mentions(f"{name} {description}", word) for word in group.get("words", ()))
 
 
 def term_variants(term: str) -> set[str]:
