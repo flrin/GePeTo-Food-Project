@@ -1,0 +1,444 @@
+{
+  "split": "test",
+  "cases": 19,
+  "summary": {
+    "numeric_checks": 21,
+    "numeric_ok": 21,
+    "suggestion_checks": 5,
+    "suggestion_ok": 5,
+    "db_change_checks": 3,
+    "db_change_ok": 3,
+    "per_category": {
+      "food_lookup": 4,
+      "portion_calculation": 4,
+      "daily_summary": 4,
+      "constrained_suggestion": 4,
+      "preference_change": 3
+    },
+    "tolerance": {
+      "kcal": 1.0,
+      "grams": 0.1
+    }
+  },
+  "failures": [],
+  "results": [
+    {
+      "id": "food_lookup_07",
+      "category": "food_lookup",
+      "split": "test",
+      "tool_calls": {
+        "calculate_meal": 1
+      },
+      "checks": [
+        {
+          "check": "kcal",
+          "expected": 208.0,
+          "actual": 208.0,
+          "ok": true
+        },
+        {
+          "check": "protein_g",
+          "expected": 20.4,
+          "actual": 20.4,
+          "ok": true
+        },
+        {
+          "check": "carbs_g",
+          "expected": 0.0,
+          "actual": 0.0,
+          "ok": true
+        },
+        {
+          "check": "fat_g",
+          "expected": 13.4,
+          "actual": 13.4,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "food_lookup_08",
+      "category": "food_lookup",
+      "split": "test",
+      "tool_calls": {
+        "calculate_meal": 1
+      },
+      "checks": [
+        {
+          "check": "kcal",
+          "expected": 208.0,
+          "actual": 208.0,
+          "ok": true
+        },
+        {
+          "check": "protein_g",
+          "expected": 20.4,
+          "actual": 20.4,
+          "ok": true
+        },
+        {
+          "check": "carbs_g",
+          "expected": 0.0,
+          "actual": 0.0,
+          "ok": true
+        },
+        {
+          "check": "fat_g",
+          "expected": 13.4,
+          "actual": 13.4,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "food_lookup_09",
+      "category": "food_lookup",
+      "split": "test",
+      "tool_calls": {
+        "calculate_meal": 1
+      },
+      "checks": [
+        {
+          "check": "protein_g",
+          "expected": 17.3,
+          "actual": 17.3,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "food_lookup_10",
+      "category": "food_lookup",
+      "split": "test",
+      "tool_calls": {
+        "calculate_meal": 1
+      },
+      "checks": [
+        {
+          "check": "kcal",
+          "expected": 215.0,
+          "actual": 215.0,
+          "ok": true
+        },
+        {
+          "check": "fat_g",
+          "expected": 15.0,
+          "actual": 15.0,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "portion_calculation_07",
+      "category": "portion_calculation",
+      "split": "test",
+      "tool_calls": {
+        "calculate_meal": 1
+      },
+      "checks": [
+        {
+          "check": "protein_g",
+          "expected": 51.0,
+          "actual": 51.0,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "portion_calculation_08",
+      "category": "portion_calculation",
+      "split": "test",
+      "tool_calls": {
+        "calculate_meal": 1
+      },
+      "checks": [
+        {
+          "check": "kcal",
+          "expected": 181.6,
+          "actual": 182.0,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "portion_calculation_09",
+      "category": "portion_calculation",
+      "split": "test",
+      "tool_calls": {
+        "calculate_meal": 1
+      },
+      "checks": [
+        {
+          "check": "kcal",
+          "expected": 280.5,
+          "actual": 280.0,
+          "ok": true
+        },
+        {
+          "check": "fat_g",
+          "expected": 15.4,
+          "actual": 15.4,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "portion_calculation_10",
+      "category": "portion_calculation",
+      "split": "test",
+      "tool_calls": {
+        "calculate_meal": 1
+      },
+      "checks": [
+        {
+          "check": "kcal",
+          "expected": 300.4,
+          "actual": 300.0,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "daily_summary_07",
+      "category": "daily_summary",
+      "split": "test",
+      "tool_calls": {
+        "calculate_meal": 2,
+        "log_meal": 2,
+        "get_daily_summary": 1
+      },
+      "checks": [
+        {
+          "check": "protein_remaining_g",
+          "expected": 79.7,
+          "actual": 79.7,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "daily_summary_08",
+      "category": "daily_summary",
+      "split": "test",
+      "tool_calls": {
+        "calculate_meal": 3,
+        "log_meal": 3,
+        "get_daily_summary": 1
+      },
+      "checks": [
+        {
+          "check": "carbs_logged_g",
+          "expected": 133.3,
+          "actual": 133.3,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "daily_summary_09",
+      "category": "daily_summary",
+      "split": "test",
+      "tool_calls": {
+        "calculate_meal": 3,
+        "log_meal": 3,
+        "get_daily_summary": 1
+      },
+      "checks": [
+        {
+          "check": "fat_remaining_g",
+          "expected": 49.0,
+          "actual": 49.0,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "daily_summary_10",
+      "category": "daily_summary",
+      "split": "test",
+      "tool_calls": {
+        "calculate_meal": 2,
+        "log_meal": 2,
+        "get_daily_summary": 1
+      },
+      "checks": [
+        {
+          "check": "kcal_remaining",
+          "expected": 1110.8,
+          "actual": 1111.0,
+          "ok": true
+        },
+        {
+          "check": "protein_remaining_g",
+          "expected": 55.3,
+          "actual": 55.3,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "constrained_suggestion_07",
+      "category": "constrained_suggestion",
+      "split": "test",
+      "tool_calls": {
+        "search_recipes": 1
+      },
+      "checks": [
+        {
+          "check": "acceptable_recipe_ids",
+          "expected": [],
+          "actual": [],
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "constrained_suggestion_08",
+      "category": "constrained_suggestion",
+      "split": "test",
+      "tool_calls": {
+        "calculate_meal": 4,
+        "log_meal": 4,
+        "search_recipes": 1
+      },
+      "checks": [
+        {
+          "check": "acceptable_recipe_ids",
+          "expected": [
+            "r17",
+            "r20",
+            "r23",
+            "r30"
+          ],
+          "actual": [
+            "r17",
+            "r20",
+            "r23",
+            "r30"
+          ],
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "constrained_suggestion_09",
+      "category": "constrained_suggestion",
+      "split": "test",
+      "tool_calls": {
+        "search_recipes": 1
+      },
+      "checks": [
+        {
+          "check": "acceptable_recipe_ids",
+          "expected": [
+            "r08",
+            "r09",
+            "r10",
+            "r21",
+            "r27"
+          ],
+          "actual": [
+            "r08",
+            "r09",
+            "r10",
+            "r21",
+            "r27"
+          ],
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "constrained_suggestion_10",
+      "category": "constrained_suggestion",
+      "split": "test",
+      "tool_calls": {
+        "search_recipes": 1
+      },
+      "checks": [
+        {
+          "check": "acceptable_recipe_ids",
+          "expected": [
+            "r29"
+          ],
+          "actual": [
+            "r29"
+          ],
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "preference_change_07",
+      "category": "preference_change",
+      "split": "test",
+      "tool_calls": {
+        "update_preferences": 1,
+        "get_profile": 1
+      },
+      "checks": [
+        {
+          "check": "db:protein_target_g:set",
+          "expected": 120,
+          "actual": 120.0,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "preference_change_08",
+      "category": "preference_change",
+      "split": "test",
+      "tool_calls": {
+        "update_preferences": 1,
+        "get_profile": 1,
+        "search_recipes": 1
+      },
+      "checks": [
+        {
+          "check": "db:preferences:remove",
+          "expected": "dislikes mushrooms",
+          "actual": [],
+          "ok": true
+        },
+        {
+          "check": "acceptable_recipe_ids",
+          "expected": [
+            "r11",
+            "r15",
+            "r23",
+            "r24",
+            "r30"
+          ],
+          "actual": [
+            "r11",
+            "r15",
+            "r23",
+            "r24",
+            "r30"
+          ],
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "preference_change_09",
+      "category": "preference_change",
+      "split": "test",
+      "tool_calls": {
+        "update_preferences": 1,
+        "get_profile": 1
+      },
+      "checks": [
+        {
+          "check": "db:preferences:add",
+          "expected": "dislikes feta",
+          "actual": [
+            "dislikes feta"
+          ],
+          "ok": true
+        }
+      ]
+    }
+  ]
+}

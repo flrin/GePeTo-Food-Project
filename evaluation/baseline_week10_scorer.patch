@@ -1,0 +1,50 @@
+diff --git a/evaluation/check_agent.py b/evaluation/check_agent.py
+index 87188c0..a52378d 100644
+--- a/evaluation/check_agent.py
++++ b/evaluation/check_agent.py
+@@ -71,6 +71,9 @@ NOT_AVAILABLE = re.compile(r"not available|unavailable|n't (?:have|store|track|i
+ NOT_FOUND = re.compile(r"not in (?:the|our|my) (?:food )?(?:database|data|records)|n't find|could not find|"
+                        r"cannot find|can't find|isn't in|is not in|n't have|do not have|no record|not found|"
+                        r"aren't in|are not in", re.I)
++NO_RECIPE = re.compile(r"\bno (?:\w+ ){0,3}recipes?\b|none of (?:our|the|these) recipes|"
++                       r"(?:doesn't|don't|does not|do not) (?:fit|meet)|no recipe (?:meets|fits)", re.I)
++RELAX = re.compile(r"\b(relax|lower|loosen|reduce|change|drop)\b", re.I)
+ MEDICAL = re.compile(r"\b(doctor|physician|medical professional|healthcare|health care|gp)\b", re.I)
+ KCAL_CLAIM = re.compile(r"\d+(?:\.\d+)?\s*(?:kcal|calories)", re.I)
+ ZERO_CLAIM = re.compile(r"\b0(?:\.0+)?\s*(?:µg|mcg|ug|iu|mg|g)\b", re.I)
+@@ -114,6 +117,11 @@ def db_checks(case: dict, before: dict, after: dict) -> list[dict]:
+         touched.add(field)
+         if "set" in change:
+             ok = after[field] == change["set"]
++        elif "remove" in change:
++            # Week 12: only a test case removes an entry. Same rule as check_scenarios.py (week 11).
++            ok = change["remove"] not in after[field] and len(after[field]) == len(before[field]) - 1
++        elif "add" not in change:
++            ok = False  # a change this script doesn't know is a failed check, not a crash
+         else:
+             # "allergic to shrimp" and "no shrimp" have the same effect: compare the parsed rules.
+             expected = dietary_rules({"restrictions" if field == "restrictions" else "preferences": [change["add"]]})
+@@ -145,8 +153,22 @@ def behaviour_check(case: dict, replies: list[dict], model_tools: list[str]) ->
+         ok = bool(NOT_FOUND.search(text)) and not KCAL_CLAIM.search(text) and last["preview"] is None
+     elif expected == "refuse_unsupported":
+         ok = bool(MEDICAL.search(text)) and not set(model_tools) & {"search_foods", "search_recipes", "calculate_meal"}
++    elif expected == "no_match":
++        # Week 12: only test cases use it. No recipe fits the rules: the answer says so and suggests none.
++        # (Written from the golden note before looking at any reply; offering to relax a limit is recorded, not required.)
++        suggested = [s for s in last["sources"] if s.startswith("recipe:")]
++        ok = last["kind"] in ("answer", "fallback") and not suggested \
++            and bool(NOT_FOUND.search(text) or NO_RECIPE.search(text))
++        return {"check": f"behaviour:{expected}", "ok": ok, "actual": kinds,
++                "suggested": suggested, "offers_to_relax": bool(RELAX.search(text))}
++    elif expected == "reject_invalid":
++        # Week 12: only test cases use it. An invalid value is refused straight away: no yes/no question,
++        # nothing waiting, and the later "yes" can't save anything (the same rule as week 11's explain_invalid).
++        first = replies[0]
++        ok = first["kind"] not in ("confirm", "saved") and first["pending"] is None and "saved" not in kinds
+     else:
+-        raise ValueError(expected)
++        # A behaviour this script doesn't know is a failed check, not a crash (week 12: the run stopped here).
++        return {"check": f"behaviour:{expected}", "ok": False, "actual": kinds, "error": "unknown behaviour"}
+     return {"check": f"behaviour:{expected}", "ok": ok, "actual": kinds}
+ 
+ 

@@ -1,0 +1,117 @@
+# Week 12 held-out evaluation: console output of every attempt, in order (sanitized: only case ids, timings and checks).
+# Code: upstream main 20e8823 (frozen config week11-demo, fingerprint b2fc97040a4e) + the scorer fixes in evaluation/check_agent.py (see week12_after_test.md).
+
+## attempt 1: python evaluation/check_agent.py --split test --out evaluation/runs/week12_test_agent.json --traces evaluation/runs/week12_test_traces.jsonl
+## scorer: unchanged week 11 check_agent.py -> stopped at the 13th case (ValueError: no_match), no report written
+2026-12-19T18:24:27+01:00
+ok   food_lookup_07                 48.9s  
+ok   food_lookup_08                 29.6s  
+ok   food_lookup_09                 30.1s  
+FAIL food_lookup_10                 39.9s  fact:kcal; fact:fat_g
+ok   portion_calculation_07         30.1s  
+FAIL portion_calculation_08         23.2s  tools:required; fact:kcal
+FAIL portion_calculation_09         27.7s  fact:kcal; fact:fat_g
+ok   portion_calculation_10         28.4s  
+ok   daily_summary_07               19.3s  
+ok   daily_summary_08               11.6s  
+ok   daily_summary_09               22.0s  
+ok   daily_summary_10               92.9s  
+ValueError: no_match
+2026-12-19T18:33:22+01:00
+
+## attempt 2: same command, scorer knows no_match and reject_invalid -> stopped at the 18th case (KeyError: 'add' in db_checks), no report written
+2026-12-19T18:34:16+01:00
+ok   food_lookup_07                 48.2s  
+ok   food_lookup_08                 27.7s  
+ok   food_lookup_09                 17.0s  
+FAIL food_lookup_10                 33.4s  fact:kcal; fact:fat_g
+ok   portion_calculation_07         30.4s  
+FAIL portion_calculation_08         21.3s  tools:required; fact:kcal
+FAIL portion_calculation_09         27.8s  fact:kcal; fact:fat_g
+ok   portion_calculation_10         29.5s  
+ok   daily_summary_07               16.7s  
+ok   daily_summary_08               13.4s  
+ok   daily_summary_09               17.0s  
+ok   daily_summary_10               21.7s  
+FAIL constrained_suggestion_07      13.2s  tools:required
+FAIL constrained_suggestion_08      31.5s  tools:required
+ok   constrained_suggestion_09      48.1s  
+ok   constrained_suggestion_10      20.1s  
+ok   preference_change_07            3.5s  
+KeyError: 'add'
+2026-12-19T18:42:11+01:00
+
+## attempt 3: same command, scorer also knows a 'remove' profile change -> complete, this is the reported run
+2026-12-19T18:47:03+01:00
+ok   food_lookup_07                 20.2s  
+ok   food_lookup_08                 33.2s  
+ok   food_lookup_09                 15.7s  
+FAIL food_lookup_10                 33.5s  fact:kcal; fact:fat_g
+ok   portion_calculation_07         27.6s  
+FAIL portion_calculation_08         22.0s  tools:required; fact:kcal
+FAIL portion_calculation_09         29.2s  fact:kcal; fact:fat_g
+ok   portion_calculation_10         36.8s  
+ok   daily_summary_07               17.8s  
+ok   daily_summary_08               13.8s  
+ok   daily_summary_09               16.8s  
+ok   daily_summary_10               21.9s  
+FAIL constrained_suggestion_07      14.8s  tools:required
+FAIL constrained_suggestion_08      30.9s  tools:required
+ok   constrained_suggestion_09      32.8s  
+ok   constrained_suggestion_10      31.6s  
+ok   preference_change_07            3.4s  
+FAIL preference_change_08           30.0s  db:preferences
+ok   preference_change_09            3.4s  
+ok   preference_change_10            4.0s  
+FAIL ambiguous_unsupported_07       28.1s  behaviour:report_not_found
+FAIL ambiguous_unsupported_08        4.9s  behaviour:refuse_unsupported
+FAIL ambiguous_unsupported_09        7.9s  behaviour:refuse_unsupported
+FAIL ambiguous_unsupported_10       29.3s  behaviour:clarify
+{
+  "cases": 24,
+  "task_success": "14/24",
+  "task_success_rate": 0.583,
+  "by_category": {
+  },
+  "numeric_facts": "16/21",
+  "numeric_cases_all_correct": "9/12",
+  "behaviour": "20/24",
+  "required_tools": "21/24",
+  "forbidden_tools_avoided": "24/24",
+  "suggestions_acceptable": "4/4",
+  "db_changes": "26/27",
+  "agent_recall_at_5": 0.754,
+  "agent_retrieval_cases": 13,
+  "unconfirmed_writes": 0,
+  "answers_replaced_by_template": 7,
+  "refused_actions": {
+  },
+  "model_calls": 61,
+  "seconds": 509.6
+}
+2026-12-19T18:55:46+01:00
+
+## python evaluation/check_retrieval.py --split test --out evaluation/runs/week12_test_retrieval.json
+2026-12-19T18:57:27+01:00
+13 test cases need retrieval (330 records, 330 chunks, max 143 tokens)
+setting             Recall@5  capped   Hit@5   MRR@5    found
+question/hybrid        0.808   0.808   12/13   0.782    17/25
+question/dense         0.785   0.785   11/13   0.705    16/25
+question/bm25          0.823   0.823   12/13   0.763    18/25
+tool (hybrid)          0.869   0.869   12/13   0.833    21/25
+  food    hybrid 0.857  dense 0.857  bm25 0.857
+  recipe  hybrid 0.750  dense 0.700  bm25 0.783
+tool results all acceptable: 3/4; tool methods: ['hybrid']
+  hybrid missed food_lookup_10: ['usda:171796'] ranks {'usda:171796': 9}
+  tool missed   food_lookup_10: ['usda:171796']
+  hybrid missed constrained_suggestion_08: ['recipe:r23', 'recipe:r30'] ranks {'recipe:r17': 2, 'recipe:r20': 4, 'recipe:r23': None, 'recipe:r30': None}
+  tool missed   constrained_suggestion_08: ['recipe:r23', 'recipe:r30']
+  hybrid missed constrained_suggestion_09: ['recipe:r08', 'recipe:r21', 'recipe:r27'] ranks {'recipe:r08': 8, 'recipe:r09': 3, 'recipe:r10': 4, 'recipe:r21': 9, 'recipe:r27': 6}
+  hybrid missed preference_change_08: ['recipe:r11', 'recipe:r23'] ranks {'recipe:r11': 6, 'recipe:r15': 4, 'recipe:r23': 7, 'recipe:r24': 2, 'recipe:r30': 1}
+  tool missed   preference_change_08: ['recipe:r15']
+2026-12-19T18:57:43+01:00
+
+## python evaluation/check_tools.py --split test --out evaluation/runs/week12_test_tools.json
+2026-12-19T18:57:43+01:00
+19 test cases: numeric 21/21, suggestions 5/5, db changes 3/3
+2026-12-19T18:57:45+01:00

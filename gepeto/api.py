@@ -126,7 +126,7 @@ def create_app(
         yield
         await app.state.tools.aclose()
 
-    app = FastAPI(title="GePeTo", version="0.5.0", lifespan=lifespan)
+    app = FastAPI(title="GePeTo", version="0.6.0", lifespan=lifespan)
 
     @app.exception_handler(GepetoError)
     async def gepeto_error(_: Request, exc: GepetoError):

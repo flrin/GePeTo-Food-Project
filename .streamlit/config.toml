@@ -1,0 +1,9 @@
+# Week 12: the demo UI only listens on this computer.
+# Without this, `streamlit run` listens on every network interface, so on a laptop in a
+# shared network (or a machine with a public IP) anyone could open the chat and the diary.
+[server]
+address = "127.0.0.1"
+port = 8501
+
+[browser]
+gatherUsageStats = false

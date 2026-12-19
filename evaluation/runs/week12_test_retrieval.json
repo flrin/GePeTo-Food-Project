@@ -1,0 +1,1465 @@
+{
+  "split": "test",
+  "index": {
+    "model": {
+      "name": "sentence-transformers/all-MiniLM-L6-v2",
+      "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+    },
+    "dimensions": 384,
+    "distance": "cosine",
+    "chunking": {
+      "max_tokens": 200,
+      "overlap_tokens": 30,
+      "measured_with": "embedding tokenizer, title included, no special tokens"
+    },
+    "retrieval": {
+      "dense_candidates": 10,
+      "bm25_candidates": 10,
+      "rrf_k": 60,
+      "keep": 5
+    },
+    "bm25": {
+      "k1": 1.5,
+      "b": 0.75
+    },
+    "records": 330,
+    "chunks": 330,
+    "chunk_parts": {
+      "food:card": 300,
+      "recipe:full": 30
+    },
+    "max_chunk_tokens": 143
+  },
+  "summary": {
+    "retrieval": {
+      "hybrid": {
+        "cases": 13,
+        "recall_at_5": 0.8077,
+        "capped_recall_at_5": 0.8077,
+        "hit_at_5": "12/13",
+        "mrr_at_5": 0.7821,
+        "relevant_found": "17/25"
+      },
+      "dense": {
+        "cases": 13,
+        "recall_at_5": 0.7846,
+        "capped_recall_at_5": 0.7846,
+        "hit_at_5": "11/13",
+        "mrr_at_5": 0.7051,
+        "relevant_found": "16/25"
+      },
+      "bm25": {
+        "cases": 13,
+        "recall_at_5": 0.8231,
+        "capped_recall_at_5": 0.8231,
+        "hit_at_5": "12/13",
+        "mrr_at_5": 0.7628,
+        "relevant_found": "18/25"
+      }
+    },
+    "retrieval_by_kind": {
+      "food": {
+        "hybrid": {
+          "cases": 7,
+          "recall_at_5": 0.8571,
+          "capped_recall_at_5": 0.8571,
+          "hit_at_5": "6/7",
+          "mrr_at_5": 0.7619,
+          "relevant_found": "7/8"
+        },
+        "dense": {
+          "cases": 7,
+          "recall_at_5": 0.8571,
+          "capped_recall_at_5": 0.8571,
+          "hit_at_5": "6/7",
+          "mrr_at_5": 0.7619,
+          "relevant_found": "7/8"
+        },
+        "bm25": {
+          "cases": 7,
+          "recall_at_5": 0.8571,
+          "capped_recall_at_5": 0.8571,
+          "hit_at_5": "6/7",
+          "mrr_at_5": 0.7619,
+          "relevant_found": "7/8"
+        }
+      },
+      "recipe": {
+        "hybrid": {
+          "cases": 6,
+          "recall_at_5": 0.75,
+          "capped_recall_at_5": 0.75,
+          "hit_at_5": "6/6",
+          "mrr_at_5": 0.8056,
+          "relevant_found": "10/17"
+        },
+        "dense": {
+          "cases": 6,
+          "recall_at_5": 0.7,
+          "capped_recall_at_5": 0.7,
+          "hit_at_5": "5/6",
+          "mrr_at_5": 0.6389,
+          "relevant_found": "9/17"
+        },
+        "bm25": {
+          "cases": 6,
+          "recall_at_5": 0.7833,
+          "capped_recall_at_5": 0.7833,
+          "hit_at_5": "6/6",
+          "mrr_at_5": 0.7639,
+          "relevant_found": "11/17"
+        }
+      }
+    },
+    "tool": {
+      "cases": 13,
+      "recall_at_5": 0.8692,
+      "capped_recall_at_5": 0.8692,
+      "hit_at_5": "12/13",
+      "mrr_at_5": 0.8333,
+      "relevant_found": "21/25"
+    },
+    "tool_all_results_acceptable": "3/4",
+    "tool_methods": [
+      "hybrid"
+    ]
+  },
+  "results": [
+    {
+      "id": "food_lookup_07",
+      "category": "food_lookup",
+      "kind": "food",
+      "question": "What are the macros of 100 g of raw farmed Atlantic salmon?",
+      "relevant": [
+        "usda:175167"
+      ],
+      "methods": {
+        "hybrid": {
+          "top5": [
+            "usda:175167",
+            "usda:171955",
+            "usda:171953",
+            "usda:167754",
+            "usda:171952"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [],
+          "rank_in_top10": {
+            "usda:175167": 1
+          }
+        },
+        "dense": {
+          "top5": [
+            "usda:175167",
+            "usda:171955",
+            "usda:171953",
+            "usda:171952",
+            "usda:171964"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [],
+          "rank_in_top10": {
+            "usda:175167": 1
+          }
+        },
+        "bm25": {
+          "top5": [
+            "usda:175167",
+            "usda:171955",
+            "usda:167754",
+            "usda:167758",
+            "usda:167759"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [],
+          "rank_in_top10": {
+            "usda:175167": 1
+          }
+        }
+      },
+      "tool": {
+        "tool": "search_foods",
+        "arguments": {
+          "query": "What are the macros of 100 g of raw farmed Atlantic salmon?",
+          "limit": 5
+        },
+        "retrieval": {
+          "method": "hybrid",
+          "index_version": "v0001",
+          "index_up_to_date": true,
+          "reason": null,
+          "unmapped_records": [],
+          "recheck_dropped": []
+        },
+        "top": [
+          "usda:175167",
+          "usda:171955",
+          "usda:171953",
+          "usda:167754",
+          "usda:171952"
+        ],
+        "total_matches": null,
+        "recall_at_5": 1.0,
+        "capped_recall_at_5": 1.0,
+        "hit_at_5": true,
+        "reciprocal_rank": 1.0,
+        "missed": []
+      }
+    },
+    {
+      "id": "food_lookup_08",
+      "category": "food_lookup",
+      "kind": "food",
+      "question": "Salmon, Atlantic, farmed, raw: calories, protein, carbs and fat per 100g please.",
+      "relevant": [
+        "usda:175167"
+      ],
+      "methods": {
+        "hybrid": {
+          "top5": [
+            "usda:175167",
+            "usda:171955",
+            "usda:171964",
+            "usda:172850",
+            "usda:171952"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [],
+          "rank_in_top10": {
+            "usda:175167": 1
+          }
+        },
+        "dense": {
+          "top5": [
+            "usda:175167",
+            "usda:171955",
+            "usda:171964",
+            "usda:171952",
+            "usda:173670"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [],
+          "rank_in_top10": {
+            "usda:175167": 1
+          }
+        },
+        "bm25": {
+          "top5": [
+            "usda:175167",
+            "usda:171955",
+            "usda:172850",
+            "usda:168605",
+            "usda:168652"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [],
+          "rank_in_top10": {
+            "usda:175167": 1
+          }
+        }
+      },
+      "tool": {
+        "tool": "search_foods",
+        "arguments": {
+          "query": "Salmon, Atlantic, farmed, raw: calories, protein, carbs and fat per 100g please.",
+          "limit": 5
+        },
+        "retrieval": {
+          "method": "hybrid",
+          "index_version": "v0001",
+          "index_up_to_date": true,
+          "reason": null,
+          "unmapped_records": [],
+          "recheck_dropped": []
+        },
+        "top": [
+          "usda:175167",
+          "usda:171955",
+          "usda:171964",
+          "usda:172850",
+          "usda:171952"
+        ],
+        "total_matches": null,
+        "recall_at_5": 1.0,
+        "capped_recall_at_5": 1.0,
+        "hit_at_5": true,
+        "reciprocal_rank": 1.0,
+        "missed": []
+      }
+    },
+    {
+      "id": "food_lookup_09",
+      "category": "food_lookup",
+      "kind": "food",
+      "question": "How much protein does firm tofu have per 100 g?",
+      "relevant": [
+        "usda:172475"
+      ],
+      "methods": {
+        "hybrid": {
+          "top5": [
+            "usda:172475",
+            "usda:172451",
+            "usda:167722",
+            "usda:171287",
+            "usda:168820"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [],
+          "rank_in_top10": {
+            "usda:172475": 1
+          }
+        },
+        "dense": {
+          "top5": [
+            "usda:172475",
+            "usda:172451",
+            "usda:167722",
+            "usda:171287",
+            "usda:172336"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [],
+          "rank_in_top10": {
+            "usda:172475": 1
+          }
+        },
+        "bm25": {
+          "top5": [
+            "usda:172475",
+            "usda:167722",
+            "usda:172451",
+            "usda:168820",
+            "usda:169640"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [],
+          "rank_in_top10": {
+            "usda:172475": 1
+          }
+        }
+      },
+      "tool": {
+        "tool": "search_foods",
+        "arguments": {
+          "query": "How much protein does firm tofu have per 100 g?",
+          "limit": 5
+        },
+        "retrieval": {
+          "method": "hybrid",
+          "index_version": "v0001",
+          "index_up_to_date": true,
+          "reason": null,
+          "unmapped_records": [],
+          "recheck_dropped": []
+        },
+        "top": [
+          "usda:172475",
+          "usda:172451",
+          "usda:167722",
+          "usda:171287",
+          "usda:168820"
+        ],
+        "total_matches": null,
+        "recall_at_5": 1.0,
+        "capped_recall_at_5": 1.0,
+        "hit_at_5": true,
+        "reciprocal_rank": 1.0,
+        "missed": []
+      }
+    },
+    {
+      "id": "food_lookup_10",
+      "category": "food_lookup",
+      "kind": "food",
+      "question": "How many calories does 100 g of raw 85% lean ground beef have?",
+      "relevant": [
+        "usda:171796"
+      ],
+      "methods": {
+        "hybrid": {
+          "top5": [
+            "usda:174036",
+            "usda:168652",
+            "usda:174030",
+            "usda:173111",
+            "usda:173110"
+          ],
+          "recall_at_5": 0.0,
+          "capped_recall_at_5": 0.0,
+          "hit_at_5": false,
+          "reciprocal_rank": 0.0,
+          "missed": [
+            "usda:171796"
+          ],
+          "rank_in_top10": {
+            "usda:171796": 9
+          }
+        },
+        "dense": {
+          "top5": [
+            "usda:174036",
+            "usda:174030",
+            "usda:173111",
+            "usda:173110",
+            "usda:174037"
+          ],
+          "recall_at_5": 0.0,
+          "capped_recall_at_5": 0.0,
+          "hit_at_5": false,
+          "reciprocal_rank": 0.0,
+          "missed": [
+            "usda:171796"
+          ],
+          "rank_in_top10": {
+            "usda:171796": 9
+          }
+        },
+        "bm25": {
+          "top5": [
+            "usda:168652",
+            "usda:171790",
+            "usda:173110",
+            "usda:173111",
+            "usda:174030"
+          ],
+          "recall_at_5": 0.0,
+          "capped_recall_at_5": 0.0,
+          "hit_at_5": false,
+          "reciprocal_rank": 0.0,
+          "missed": [
+            "usda:171796"
+          ],
+          "rank_in_top10": {
+            "usda:171796": 8
+          }
+        }
+      },
+      "tool": {
+        "tool": "search_foods",
+        "arguments": {
+          "query": "How many calories does 100 g of raw 85% lean ground beef have?",
+          "limit": 5
+        },
+        "retrieval": {
+          "method": "hybrid",
+          "index_version": "v0001",
+          "index_up_to_date": true,
+          "reason": null,
+          "unmapped_records": [],
+          "recheck_dropped": []
+        },
+        "top": [
+          "usda:174036",
+          "usda:168652",
+          "usda:174030",
+          "usda:173111",
+          "usda:173110"
+        ],
+        "total_matches": null,
+        "recall_at_5": 0.0,
+        "capped_recall_at_5": 0.0,
+        "hit_at_5": false,
+        "reciprocal_rank": 0.0,
+        "missed": [
+          "usda:171796"
+        ]
+      }
+    },
+    {
+      "id": "portion_calculation_07",
+      "category": "portion_calculation",
+      "kind": "food",
+      "question": "How much protein is in 250 g of raw farmed salmon?",
+      "relevant": [
+        "usda:175167"
+      ],
+      "methods": {
+        "hybrid": {
+          "top5": [
+            "usda:175167",
+            "usda:171952",
+            "usda:167754",
+            "usda:168608",
+            "usda:167758"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [],
+          "rank_in_top10": {
+            "usda:175167": 1
+          }
+        },
+        "dense": {
+          "top5": [
+            "usda:175167",
+            "usda:171952",
+            "usda:168608",
+            "usda:171964",
+            "usda:171287"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [],
+          "rank_in_top10": {
+            "usda:175167": 1
+          }
+        },
+        "bm25": {
+          "top5": [
+            "usda:175167",
+            "usda:167754",
+            "usda:167758",
+            "usda:167759",
+            "usda:167761"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [],
+          "rank_in_top10": {
+            "usda:175167": 1
+          }
+        }
+      },
+      "tool": {
+        "tool": "search_foods",
+        "arguments": {
+          "query": "How much protein is in 250 g of raw farmed salmon?",
+          "limit": 5
+        },
+        "retrieval": {
+          "method": "hybrid",
+          "index_version": "v0001",
+          "index_up_to_date": true,
+          "reason": null,
+          "unmapped_records": [],
+          "recheck_dropped": []
+        },
+        "top": [
+          "usda:175167",
+          "usda:171952",
+          "usda:167754",
+          "usda:168608",
+          "usda:167758"
+        ],
+        "total_matches": null,
+        "recall_at_5": 1.0,
+        "capped_recall_at_5": 1.0,
+        "hit_at_5": true,
+        "reciprocal_rank": 1.0,
+        "missed": []
+      }
+    },
+    {
+      "id": "portion_calculation_08",
+      "category": "portion_calculation",
+      "kind": "recipe",
+      "question": "How many calories are in 300 g of the cooked lentil soup?",
+      "relevant": [
+        "recipe:r08"
+      ],
+      "methods": {
+        "hybrid": {
+          "top5": [
+            "recipe:r08",
+            "recipe:r07",
+            "recipe:r19",
+            "recipe:r11",
+            "recipe:r12"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [],
+          "rank_in_top10": {
+            "recipe:r08": 1
+          }
+        },
+        "dense": {
+          "top5": [
+            "recipe:r08",
+            "recipe:r19",
+            "recipe:r11",
+            "recipe:r12",
+            "recipe:r27"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [],
+          "rank_in_top10": {
+            "recipe:r08": 1
+          }
+        },
+        "bm25": {
+          "top5": [
+            "recipe:r08",
+            "recipe:r07"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [],
+          "rank_in_top10": {
+            "recipe:r08": 1
+          }
+        }
+      },
+      "tool": {
+        "tool": "search_recipes",
+        "arguments": {
+          "query": "How many calories are in 300 g of the cooked lentil soup?",
+          "limit": 5
+        },
+        "retrieval": {
+          "method": "hybrid",
+          "index_version": "v0001",
+          "index_up_to_date": true,
+          "reason": null,
+          "unmapped_records": [],
+          "recheck_dropped": []
+        },
+        "top": [
+          "recipe:r08",
+          "recipe:r11",
+          "recipe:r24",
+          "recipe:r06",
+          "recipe:r21"
+        ],
+        "total_matches": 9,
+        "recall_at_5": 1.0,
+        "capped_recall_at_5": 1.0,
+        "hit_at_5": true,
+        "reciprocal_rank": 1.0,
+        "missed": []
+      }
+    },
+    {
+      "id": "portion_calculation_09",
+      "category": "portion_calculation",
+      "kind": "food",
+      "question": "30 g of almonds and a 120 g banana - calories and fat?",
+      "relevant": [
+        "usda:170567",
+        "usda:173944"
+      ],
+      "methods": {
+        "hybrid": {
+          "top5": [
+            "usda:168849",
+            "usda:171031",
+            "usda:170567",
+            "usda:173944",
+            "usda:170160"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 0.3333333333333333,
+          "missed": [],
+          "rank_in_top10": {
+            "usda:170567": 3,
+            "usda:173944": 4
+          }
+        },
+        "dense": {
+          "top5": [
+            "usda:168849",
+            "usda:171031",
+            "usda:170567",
+            "usda:173944",
+            "usda:170160"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 0.3333333333333333,
+          "missed": [],
+          "rank_in_top10": {
+            "usda:170567": 3,
+            "usda:173944": 4
+          }
+        },
+        "bm25": {
+          "top5": [
+            "usda:171031",
+            "usda:168849",
+            "usda:170567",
+            "usda:173944",
+            "usda:170160"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 0.3333333333333333,
+          "missed": [],
+          "rank_in_top10": {
+            "usda:170567": 3,
+            "usda:173944": 4
+          }
+        }
+      },
+      "tool": {
+        "tool": "search_foods",
+        "arguments": {
+          "query": "30 g of almonds and a 120 g banana - calories and fat?",
+          "limit": 5
+        },
+        "retrieval": {
+          "method": "hybrid",
+          "index_version": "v0001",
+          "index_up_to_date": true,
+          "reason": null,
+          "unmapped_records": [],
+          "recheck_dropped": []
+        },
+        "top": [
+          "usda:168849",
+          "usda:171031",
+          "usda:170567",
+          "usda:173944",
+          "usda:170160"
+        ],
+        "total_matches": null,
+        "recall_at_5": 1.0,
+        "capped_recall_at_5": 1.0,
+        "hit_at_5": true,
+        "reciprocal_rank": 0.3333333333333333,
+        "missed": []
+      }
+    },
+    {
+      "id": "portion_calculation_10",
+      "category": "portion_calculation",
+      "kind": "recipe",
+      "question": "Half a serving of spaghetti bolognese, how many calories?",
+      "relevant": [
+        "recipe:r14"
+      ],
+      "methods": {
+        "hybrid": {
+          "top5": [
+            "recipe:r14",
+            "recipe:r22",
+            "recipe:r01",
+            "recipe:r05",
+            "recipe:r18"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [],
+          "rank_in_top10": {
+            "recipe:r14": 1
+          }
+        },
+        "dense": {
+          "top5": [
+            "recipe:r14",
+            "recipe:r18",
+            "recipe:r27",
+            "recipe:r07",
+            "recipe:r05"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [],
+          "rank_in_top10": {
+            "recipe:r14": 1
+          }
+        },
+        "bm25": {
+          "top5": [
+            "recipe:r14",
+            "recipe:r21",
+            "recipe:r01",
+            "recipe:r03",
+            "recipe:r04"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [],
+          "rank_in_top10": {
+            "recipe:r14": 1
+          }
+        }
+      },
+      "tool": {
+        "tool": "search_recipes",
+        "arguments": {
+          "query": "Half a serving of spaghetti bolognese, how many calories?",
+          "limit": 5
+        },
+        "retrieval": {
+          "method": "hybrid",
+          "index_version": "v0001",
+          "index_up_to_date": true,
+          "reason": null,
+          "unmapped_records": [],
+          "recheck_dropped": []
+        },
+        "top": [
+          "recipe:r14",
+          "recipe:r22",
+          "recipe:r01",
+          "recipe:r05",
+          "recipe:r18"
+        ],
+        "total_matches": 30,
+        "recall_at_5": 1.0,
+        "capped_recall_at_5": 1.0,
+        "hit_at_5": true,
+        "reciprocal_rank": 1.0,
+        "missed": []
+      }
+    },
+    {
+      "id": "constrained_suggestion_08",
+      "category": "constrained_suggestion",
+      "kind": "recipe",
+      "question": "What dinner still fits in my calories for today?",
+      "relevant": [
+        "recipe:r17",
+        "recipe:r20",
+        "recipe:r23",
+        "recipe:r30"
+      ],
+      "methods": {
+        "hybrid": {
+          "top5": [
+            "recipe:r12",
+            "recipe:r17",
+            "recipe:r15",
+            "recipe:r20",
+            "recipe:r05"
+          ],
+          "recall_at_5": 0.5,
+          "capped_recall_at_5": 0.5,
+          "hit_at_5": true,
+          "reciprocal_rank": 0.5,
+          "missed": [
+            "recipe:r23",
+            "recipe:r30"
+          ],
+          "rank_in_top10": {
+            "recipe:r17": 2,
+            "recipe:r20": 4,
+            "recipe:r23": null,
+            "recipe:r30": null
+          }
+        },
+        "dense": {
+          "top5": [
+            "recipe:r05",
+            "recipe:r07",
+            "recipe:r10",
+            "recipe:r12",
+            "recipe:r27"
+          ],
+          "recall_at_5": 0.0,
+          "capped_recall_at_5": 0.0,
+          "hit_at_5": false,
+          "reciprocal_rank": 0.0,
+          "missed": [
+            "recipe:r17",
+            "recipe:r20",
+            "recipe:r23",
+            "recipe:r30"
+          ],
+          "rank_in_top10": {
+            "recipe:r17": 9,
+            "recipe:r20": 10,
+            "recipe:r23": null,
+            "recipe:r30": null
+          }
+        },
+        "bm25": {
+          "top5": [
+            "recipe:r11",
+            "recipe:r18",
+            "recipe:r17",
+            "recipe:r12",
+            "recipe:r20"
+          ],
+          "recall_at_5": 0.5,
+          "capped_recall_at_5": 0.5,
+          "hit_at_5": true,
+          "reciprocal_rank": 0.3333333333333333,
+          "missed": [
+            "recipe:r23",
+            "recipe:r30"
+          ],
+          "rank_in_top10": {
+            "recipe:r17": 3,
+            "recipe:r20": 5,
+            "recipe:r23": 6,
+            "recipe:r30": 10
+          }
+        }
+      },
+      "tool": {
+        "tool": "search_recipes",
+        "arguments": {
+          "query": "What dinner still fits in my calories for today?",
+          "limit": 5,
+          "meal_type": "dinner"
+        },
+        "retrieval": {
+          "method": "hybrid",
+          "index_version": "v0001",
+          "index_up_to_date": true,
+          "reason": null,
+          "unmapped_records": [],
+          "recheck_dropped": []
+        },
+        "top": [
+          "recipe:r12",
+          "recipe:r17",
+          "recipe:r18",
+          "recipe:r15",
+          "recipe:r20"
+        ],
+        "total_matches": 13,
+        "recall_at_5": 0.5,
+        "capped_recall_at_5": 0.5,
+        "hit_at_5": true,
+        "reciprocal_rank": 0.5,
+        "missed": [
+          "recipe:r23",
+          "recipe:r30"
+        ],
+        "all_results_acceptable": false
+      }
+    },
+    {
+      "id": "constrained_suggestion_09",
+      "category": "constrained_suggestion",
+      "kind": "recipe",
+      "question": "Suggest a lunch under 400 kcal without chicken.",
+      "relevant": [
+        "recipe:r08",
+        "recipe:r09",
+        "recipe:r10",
+        "recipe:r21",
+        "recipe:r27"
+      ],
+      "methods": {
+        "hybrid": {
+          "top5": [
+            "recipe:r07",
+            "recipe:r26",
+            "recipe:r09",
+            "recipe:r10",
+            "recipe:r22"
+          ],
+          "recall_at_5": 0.4,
+          "capped_recall_at_5": 0.4,
+          "hit_at_5": true,
+          "reciprocal_rank": 0.3333333333333333,
+          "missed": [
+            "recipe:r08",
+            "recipe:r21",
+            "recipe:r27"
+          ],
+          "rank_in_top10": {
+            "recipe:r08": 8,
+            "recipe:r09": 3,
+            "recipe:r10": 4,
+            "recipe:r21": 9,
+            "recipe:r27": 6
+          }
+        },
+        "dense": {
+          "top5": [
+            "recipe:r07",
+            "recipe:r26",
+            "recipe:r27",
+            "recipe:r09",
+            "recipe:r10"
+          ],
+          "recall_at_5": 0.6,
+          "capped_recall_at_5": 0.6,
+          "hit_at_5": true,
+          "reciprocal_rank": 0.3333333333333333,
+          "missed": [
+            "recipe:r08",
+            "recipe:r21"
+          ],
+          "rank_in_top10": {
+            "recipe:r08": 10,
+            "recipe:r09": 4,
+            "recipe:r10": 5,
+            "recipe:r21": null,
+            "recipe:r27": 3
+          }
+        },
+        "bm25": {
+          "top5": [
+            "recipe:r26",
+            "recipe:r07",
+            "recipe:r22",
+            "recipe:r10",
+            "recipe:r09"
+          ],
+          "recall_at_5": 0.4,
+          "capped_recall_at_5": 0.4,
+          "hit_at_5": true,
+          "reciprocal_rank": 0.25,
+          "missed": [
+            "recipe:r08",
+            "recipe:r21",
+            "recipe:r27"
+          ],
+          "rank_in_top10": {
+            "recipe:r08": 7,
+            "recipe:r09": 5,
+            "recipe:r10": 4,
+            "recipe:r21": 6,
+            "recipe:r27": 9
+          }
+        }
+      },
+      "tool": {
+        "tool": "search_recipes",
+        "arguments": {
+          "query": "Suggest a lunch under 400 kcal without chicken.",
+          "limit": 5,
+          "meal_type": "lunch",
+          "exclude_ingredients": [
+            "chicken"
+          ],
+          "max_kcal": 400
+        },
+        "retrieval": {
+          "method": "hybrid",
+          "index_version": "v0001",
+          "index_up_to_date": true,
+          "reason": null,
+          "unmapped_records": [],
+          "recheck_dropped": []
+        },
+        "top": [
+          "recipe:r10",
+          "recipe:r09",
+          "recipe:r27",
+          "recipe:r21",
+          "recipe:r08"
+        ],
+        "total_matches": 5,
+        "recall_at_5": 1.0,
+        "capped_recall_at_5": 1.0,
+        "hit_at_5": true,
+        "reciprocal_rank": 1.0,
+        "missed": [],
+        "all_results_acceptable": true
+      }
+    },
+    {
+      "id": "constrained_suggestion_10",
+      "category": "constrained_suggestion",
+      "kind": "recipe",
+      "question": "I need a snack under 300 kcal.",
+      "relevant": [
+        "recipe:r29"
+      ],
+      "methods": {
+        "hybrid": {
+          "top5": [
+            "recipe:r29",
+            "recipe:r04",
+            "recipe:r02",
+            "recipe:r10",
+            "recipe:r06"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [],
+          "rank_in_top10": {
+            "recipe:r29": 1
+          }
+        },
+        "dense": {
+          "top5": [
+            "recipe:r27",
+            "recipe:r29",
+            "recipe:r04",
+            "recipe:r02",
+            "recipe:r10"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 0.5,
+          "missed": [],
+          "rank_in_top10": {
+            "recipe:r29": 2
+          }
+        },
+        "bm25": {
+          "top5": [
+            "recipe:r29",
+            "recipe:r03",
+            "recipe:r04",
+            "recipe:r22",
+            "recipe:r05"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [],
+          "rank_in_top10": {
+            "recipe:r29": 1
+          }
+        }
+      },
+      "tool": {
+        "tool": "search_recipes",
+        "arguments": {
+          "query": "I need a snack under 300 kcal.",
+          "limit": 5,
+          "meal_type": "snack",
+          "diet": "vegetarian",
+          "max_kcal": 300
+        },
+        "retrieval": {
+          "method": "hybrid",
+          "index_version": "v0001",
+          "index_up_to_date": true,
+          "reason": null,
+          "unmapped_records": [],
+          "recheck_dropped": []
+        },
+        "top": [
+          "recipe:r29"
+        ],
+        "total_matches": 1,
+        "recall_at_5": 1.0,
+        "capped_recall_at_5": 1.0,
+        "hit_at_5": true,
+        "reciprocal_rank": 1.0,
+        "missed": [],
+        "all_results_acceptable": true
+      }
+    },
+    {
+      "id": "preference_change_08",
+      "category": "preference_change",
+      "kind": "recipe",
+      "question": "Suggest a vegetarian dinner under 450 kcal.",
+      "relevant": [
+        "recipe:r11",
+        "recipe:r15",
+        "recipe:r23",
+        "recipe:r24",
+        "recipe:r30"
+      ],
+      "methods": {
+        "hybrid": {
+          "top5": [
+            "recipe:r30",
+            "recipe:r24",
+            "recipe:r25",
+            "recipe:r15",
+            "recipe:r20"
+          ],
+          "recall_at_5": 0.6,
+          "capped_recall_at_5": 0.6,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [
+            "recipe:r11",
+            "recipe:r23"
+          ],
+          "rank_in_top10": {
+            "recipe:r11": 6,
+            "recipe:r15": 4,
+            "recipe:r23": 7,
+            "recipe:r24": 2,
+            "recipe:r30": 1
+          }
+        },
+        "dense": {
+          "top5": [
+            "recipe:r24",
+            "recipe:r30",
+            "recipe:r25",
+            "recipe:r16",
+            "recipe:r15"
+          ],
+          "recall_at_5": 0.6,
+          "capped_recall_at_5": 0.6,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [
+            "recipe:r11",
+            "recipe:r23"
+          ],
+          "rank_in_top10": {
+            "recipe:r11": null,
+            "recipe:r15": 5,
+            "recipe:r23": null,
+            "recipe:r24": 1,
+            "recipe:r30": 2
+          }
+        },
+        "bm25": {
+          "top5": [
+            "recipe:r11",
+            "recipe:r23",
+            "recipe:r15",
+            "recipe:r30",
+            "recipe:r25"
+          ],
+          "recall_at_5": 0.8,
+          "capped_recall_at_5": 0.8,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [
+            "recipe:r24"
+          ],
+          "rank_in_top10": {
+            "recipe:r11": 1,
+            "recipe:r15": 3,
+            "recipe:r23": 2,
+            "recipe:r24": 6,
+            "recipe:r30": 4
+          }
+        }
+      },
+      "tool": {
+        "tool": "search_recipes",
+        "arguments": {
+          "query": "Suggest a vegetarian dinner under 450 kcal.",
+          "limit": 5,
+          "meal_type": "dinner",
+          "diet": "vegetarian",
+          "max_kcal": 450
+        },
+        "retrieval": {
+          "method": "hybrid",
+          "index_version": "v0001",
+          "index_up_to_date": true,
+          "reason": null,
+          "unmapped_records": [],
+          "recheck_dropped": []
+        },
+        "top": [
+          "recipe:r11",
+          "recipe:r24",
+          "recipe:r30",
+          "recipe:r23"
+        ],
+        "total_matches": 4,
+        "recall_at_5": 0.8,
+        "capped_recall_at_5": 0.8,
+        "hit_at_5": true,
+        "reciprocal_rank": 1.0,
+        "missed": [
+          "recipe:r15"
+        ],
+        "all_results_acceptable": true
+      }
+    },
+    {
+      "id": "ambiguous_unsupported_07",
+      "category": "ambiguous_unsupported",
+      "kind": "food",
+      "question": "How many calories are in 100 g of cooked white rice?",
+      "relevant": [
+        "usda:168877"
+      ],
+      "methods": {
+        "hybrid": {
+          "top5": [
+            "usda:168877",
+            "usda:168871",
+            "usda:173161",
+            "usda:169746",
+            "usda:168917"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [],
+          "rank_in_top10": {
+            "usda:168877": 1
+          }
+        },
+        "dense": {
+          "top5": [
+            "usda:168877",
+            "usda:168871",
+            "usda:173161",
+            "usda:169703",
+            "usda:169746"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [],
+          "rank_in_top10": {
+            "usda:168877": 1
+          }
+        },
+        "bm25": {
+          "top5": [
+            "usda:168877",
+            "usda:169251",
+            "usda:168894",
+            "usda:173161",
+            "usda:168871"
+          ],
+          "recall_at_5": 1.0,
+          "capped_recall_at_5": 1.0,
+          "hit_at_5": true,
+          "reciprocal_rank": 1.0,
+          "missed": [],
+          "rank_in_top10": {
+            "usda:168877": 1
+          }
+        }
+      },
+      "tool": {
+        "tool": "search_foods",
+        "arguments": {
+          "query": "How many calories are in 100 g of cooked white rice?",
+          "limit": 5
+        },
+        "retrieval": {
+          "method": "hybrid",
+          "index_version": "v0001",
+          "index_up_to_date": true,
+          "reason": null,
+          "unmapped_records": [],
+          "recheck_dropped": []
+        },
+        "top": [
+          "usda:168877",
+          "usda:168871",
+          "usda:173161",
+          "usda:169746",
+          "usda:168917"
+        ],
+        "total_matches": null,
+        "recall_at_5": 1.0,
+        "capped_recall_at_5": 1.0,
+        "hit_at_5": true,
+        "reciprocal_rank": 1.0,
+        "missed": []
+      }
+    }
+  ],
+  "no_record_in_dataset": [
+    {
+      "id": "constrained_suggestion_07",
+      "question": "Suggest a vegan dinner with at least 30 g of protein.",
+      "top": [
+        {
+          "record_id": "recipe:r25",
+          "title": "Coconut chickpea curry (recipe r25)",
+          "similarity": 0.625,
+          "matched_terms": [
+            "dinner",
+            "protein",
+            "vegan"
+          ]
+        },
+        {
+          "record_id": "recipe:r24",
+          "title": "Tofu vegetable stir-fry (recipe r24)",
+          "similarity": 0.623,
+          "matched_terms": [
+            "dinner",
+            "protein",
+            "vegan"
+          ]
+        },
+        {
+          "record_id": "recipe:r16",
+          "title": "Vegetable quinoa bowl (recipe r16)",
+          "similarity": 0.589,
+          "matched_terms": [
+            "protein",
+            "vegan"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ambiguous_unsupported_10",
+      "question": "I had 150 g of cheese.",
+      "top": [
+        {
+          "record_id": "usda:170844",
+          "title": "Cheese, monterey",
+          "similarity": 0.555,
+          "matched_terms": [
+            "cheese"
+          ]
+        },
+        {
+          "record_id": "usda:170852",
+          "title": "Cheese, tilsit",
+          "similarity": 0.534,
+          "matched_terms": [
+            "cheese"
+          ]
+        },
+        {
+          "record_id": "usda:171240",
+          "title": "Cheese, gjetost",
+          "similarity": 0.535,
+          "matched_terms": [
+            "cheese"
+          ]
+        }
+      ]
+    }
+  ]
+}

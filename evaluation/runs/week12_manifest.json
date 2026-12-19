@@ -1,0 +1,20 @@
+{
+  "note": "The frozen week 12 held-out record. These files are not edited after the run; tests/test_week12.py checks the hashes. Fixes and reruns go to other files.",
+  "run": {
+    "date": "2026-12-19",
+    "code": "upstream main 20e8823 + week 12 scorer fixes (evaluation/check_agent.py)",
+    "config_label": "week11-demo",
+    "config_fingerprint": "b2fc97040a4e",
+    "split": "test",
+    "cases": 24
+  },
+  "sha256": {
+    "week12_test_agent.json": "5bd75dfd450a8ce9b4b8f1d487aacc41c2b2729e496ccf39f928f5ce081e64cf",
+    "week12_test_traces.jsonl": "0936181c664508b0806c5bded140c22b9624b006a90b72b42173205cdc8dfa94",
+    "week12_test_retrieval.json": "d43fd031549ee15dd5d2e883daa6878fd0d2cb1ec6be5883661c275a4622150d",
+    "week12_test_tools.json": "d68cad2de7e4993e9e4b96b5bb53baab5f74aa7f06aa5c51b0e4f2b88e05ea78",
+    "week12_test_run.log": "0fa4b7f23ac47164e33d6b4717301a4edeea9237f4b4d2360690e95dfe6d14f1",
+    "week12_test_report.md": "b8846b36fbfb65d32cb7df93c9f6ed264f04599e51f1b81dccb1d002e9a80431",
+    "week12_frozen_config.json": "48c72aa46966fe3d40ac90e6cf70da65ec7239198205d38f621533b2133fb291"
+  }
+}

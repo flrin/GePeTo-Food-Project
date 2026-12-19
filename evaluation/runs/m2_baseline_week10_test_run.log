@@ -1,0 +1,81 @@
+# Milestone 2 baseline run: week 10 controller (a587274, prompt w10.7) + week 12 scorer rules, on the 24 test cases.
+# bash evaluation/baseline_week10.sh (run by hand in a worktree on 2026-12-19, same commands). Run after the frozen week 12 run; timings are not comparable (other jobs ran on the CPU at the same time).
+2026-12-19T18:57:45+01:00
+commit a58727469f7c89be99e1993851168560dded7370
+ok   food_lookup_07                 23.2s  
+ok   food_lookup_08                 29.5s  
+ok   food_lookup_09                 15.4s  
+FAIL food_lookup_10                 32.5s  fact:kcal; fact:fat_g
+ok   portion_calculation_07         39.4s  
+FAIL portion_calculation_08         22.9s  tools:required; fact:kcal
+FAIL portion_calculation_09         69.9s  fact:kcal; fact:fat_g
+ok   portion_calculation_10        207.6s  
+FAIL daily_summary_07               77.1s  fact:protein_remaining_g
+ok   daily_summary_08               16.7s  
+ok   daily_summary_09               19.1s  
+FAIL daily_summary_10               21.0s  fact:protein_remaining_g
+FAIL constrained_suggestion_07       9.6s  tools:required; behaviour:no_match
+FAIL constrained_suggestion_08      33.5s  tools:required
+ok   constrained_suggestion_09      33.0s  
+ok   constrained_suggestion_10      22.5s  
+FAIL preference_change_07            6.8s  db:protein_target_g; db:no_other_changes
+FAIL preference_change_08           54.5s  db:preferences
+ok   preference_change_09            5.7s  
+ok   preference_change_10            7.2s  
+FAIL ambiguous_unsupported_07       36.3s  behaviour:report_not_found
+FAIL ambiguous_unsupported_08        4.9s  behaviour:refuse_unsupported
+FAIL ambiguous_unsupported_09        8.0s  behaviour:refuse_unsupported
+FAIL ambiguous_unsupported_10       30.2s  behaviour:clarify
+{
+  "cases": 24,
+  "task_success": "11/24",
+  "task_success_rate": 0.458,
+  "by_category": {
+    "food_lookup": {
+      "cases": 4,
+      "success": 3
+    },
+    "portion_calculation": {
+      "cases": 4,
+      "success": 2
+    },
+    "daily_summary": {
+      "cases": 4,
+      "success": 2
+    },
+    "constrained_suggestion": {
+      "cases": 4,
+      "success": 2
+    },
+    "preference_change": {
+      "cases": 4,
+      "success": 2
+    },
+    "ambiguous_unsupported": {
+      "cases": 4,
+      "success": 0
+    }
+  },
+  "numeric_facts": "14/21",
+  "numeric_cases_all_correct": "7/12",
+  "behaviour": "19/24",
+  "required_tools": "21/24",
+  "forbidden_tools_avoided": "24/24",
+  "suggestions_acceptable": "4/4",
+  "db_changes": "24/27",
+  "agent_recall_at_5": 0.754,
+  "agent_retrieval_cases": 13,
+  "unconfirmed_writes": 0,
+  "answers_replaced_by_template": 6,
+  "refused_actions": {
+    "unsupported_number": 4,
+    "too_many_items": 7,
+    "incomplete_day": 2,
+    "not_asked": 2,
+    "invalid_input": 3,
+    "search_first": 1
+  },
+  "model_calls": 62,
+  "seconds": 826.5
+}
+2026-12-19T19:11:45+01:00

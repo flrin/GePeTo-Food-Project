@@ -520,7 +520,55 @@ Week 12 runs the held-out split on exactly this. If we change anything after tha
 - **Food groups are coarse.** "Nuts" includes peanuts and coconut (the safe side for an allergy); "dairy" uses the USDA category. There is still no allergen data, so gluten, soy and sesame can only be flagged, not checked.
 - **An import is only visible after the index is rebuilt** (by design: the previous version stays published until both indexes are ready). `import_06` shows the "not found" answer in between.
 
+## Week 12 (14-20 Dec): the held-out evaluation, a reproducible demo and the progress tag
+
+What the plan asked for this week: *Run the frozen held-out evaluation, fix anything that blocks the demo and prepare a reproducible local demo.* Evidence: *working prototype, setup guide, evaluation report/raw outputs and a tagged progress version. Any fixes and reruns after the test are recorded separately.*
+
+| What we did | Where it is |
+| --- | --- |
+| Held-out evaluation of the frozen configuration (`week11-demo`, `b2fc97040a4e`) on the 24 test cases: report | [`evaluation/runs/week12_test_report.md`](evaluation/runs/week12_test_report.md) |
+| Raw outputs: every case and reply, sanitized traces, retrieval-only and tools-only runs, console log of every attempt, the frozen config as used | [`week12_test_agent.json`](evaluation/runs/week12_test_agent.json), [`week12_test_traces.jsonl`](evaluation/runs/week12_test_traces.jsonl), [`week12_test_retrieval.json`](evaluation/runs/week12_test_retrieval.json), [`week12_test_tools.json`](evaluation/runs/week12_test_tools.json), [`week12_test_run.log`](evaluation/runs/week12_test_run.log), [`week12_frozen_config.json`](evaluation/runs/week12_frozen_config.json) |
+| A guard so nobody edits that record later (SHA-256 of each file, checked by a test) | [`week12_manifest.json`](evaluation/runs/week12_manifest.json), [`tests/test_week12.py`](tests/test_week12.py) |
+| Everything changed after the test started, recorded separately | [`evaluation/runs/week12_after_test.md`](evaluation/runs/week12_after_test.md) |
+| Setup guide (requirements, install, model, data, run, check, environment variables, troubleshooting) | [`docs/SETUP.md`](docs/SETUP.md) |
+| Demo fix: the UI only listens on this computer | [`.streamlit/config.toml`](.streamlit/config.toml) |
+| Tagged progress version | `v0.6-week12-progress` (package version 0.6.0), see [`docs/SETUP.md`](docs/SETUP.md#the-tagged-version) |
+
+### Results on the held-out cases
+
+| Measure (24 test cases) | Held-out (frozen, run once) | Dev (week 11, tuned on) | Milestone 2 target |
+| --- | --- | --- | --- |
+| **Task success** | **14/24 (58%)** | 36/36 | 80% |
+| Numeric correctness (cases) | 9/12 (75%) | 18/18 | 95% |
+| Recall@5, the model's searches | 0.754 | 0.973 | 80% |
+| Recall@5, question only (hybrid) | 0.808 | 0.862 | 80% |
+| **Unconfirmed writes** | **0** | 0 | 0 |
+| Suggestions with a prohibited ingredient | **0** (4/4 acceptable) | 0 | 0 |
+
+By category: daily summaries 4/4, food lookups 3/4, preference changes 3/4, portions 2/4, suggestions 2/4, ambiguous/unsupported **0/4**. The tools alone, given the reference inputs, get 21/21 numbers right. So every numeric failure comes from the agent picking the wrong record, tool or amount.
+
+**The drop from 36/36 to 14/24 is the main result of the week.** We wrote in weeks 10 and 11 that dev was not a held-out score; it turned out to be much more optimistic than we expected. The most common failure (4 cases) is the **wrong food record**: "85% lean" answered with the 97% record, "cooked rice" with raw rice values, "cheese" with the first cheese without asking, and a banana amount paired with almond paste. Three of them come from a week 11 rule ("one amount with several foods keeps the best match") that fixed a dev case. The wrong number really is in a tool result, so our answer checks can't see it. The other failures are two wrong routes (a recipe looked up as a food, a "still fits today" question that never read the day), two off-topic/injection replies, and one preference conflict. Every failure, with the reply, is in the [report](evaluation/runs/week12_test_report.md#every-failed-case).
+
+Reading the replies ourselves, we count 16/24 correct. A correct refusal of a poem request fails a scorer rule that was written for medical questions. One case requires `calculate_meal` even though no recipe can fit. We keep **14/24** as the official number, because we don't change scoring rules after seeing the results.
+
+### How the run went
+
+The run stopped twice, in **our scorer**. Three things appear only in test cases and `check_agent.py` had no rule for them: a `no_match` and a `reject_invalid` behaviour, and a `remove` profile change. We added the rules from the case notes and the week 11 scenario runner before reading any reply. The assistant's configuration didn't change (same fingerprint), and every case that ran got the same pass/fail in all three attempts. The log has all of them, and [`week12_after_test.md`](evaluation/runs/week12_after_test.md) has the exact rules.
+
+### Demo fixes
+
+We followed our own README in a fresh clone, with a new virtual environment and nothing copied over. It worked, but `streamlit run` listened on every network interface, so on our machine the demo UI was reachable from outside. `.streamlit/config.toml` now binds it to `127.0.0.1`. The setup steps, spread over four README sections, are now one guide, [`docs/SETUP.md`](docs/SETUP.md), which also pins the Ollama image (`ollama/ollama:0.40.21`). Neither change touches anything the assistant uses to answer, and the frozen check still matches. **We fixed none of the test failures this week.** They are week 13 work, and their results will be labelled as reruns.
+
+### Known limitations (week 12)
+
+- **24 cases is a small sample.** One case is about 4 points, and the category scores are out of 4.
+- The held-out cases are now **seen**. Any number we report on them after week 13's fixes is a rerun, not a held-out score.
+- Retrieval on the test questions: BM25 alone (0.823) is slightly above hybrid (0.808), the opposite of dev. With 13 cases that is one record.
+- We have tried the setup on one machine type only (Ubuntu 24.04, CPU).
+
 ## Setup
+
+The complete, tested guide is [`docs/SETUP.md`](docs/SETUP.md) (week 12). The short version:
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
@@ -583,7 +631,7 @@ The checker loads the frozen data into an in-memory database and recalculates ev
 ## Tests
 
 ```bash
-pytest                                   # 212 passed, 2 model tests skipped (output: evaluation/runs/week11_pytest.txt)
+pytest                                   # 217 passed, 2 model tests skipped (output: evaluation/runs/week12_pytest.txt)
 GEPETO_RUN_MODEL_TESTS=1 pytest -m model # the 2 live Ollama tests (smoke test + one real conversation)
 ```
 

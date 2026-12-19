@@ -1,0 +1,2243 @@
+{
+  "split": "test",
+  "date_of_run": "2026-12-19",
+  "model": {
+    "name": "qwen2.5:3b",
+    "digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+    "family": "qwen2",
+    "parameter_size": "3.1B",
+    "quantization": "Q4_K_M",
+    "format": "gguf",
+    "ollama_version": "0.40.21",
+    "options": {
+      "temperature": 0,
+      "seed": 7,
+      "num_ctx": 8192,
+      "num_predict": 400
+    }
+  },
+  "prompt_version": "w11.5",
+  "config_fingerprint": "b2fc97040a4e",
+  "frozen_config": {
+    "label": "week11-demo",
+    "fingerprint": "b2fc97040a4e",
+    "matches": true,
+    "differences": []
+  },
+  "limits": {
+    "max_tool_calls": 6
+  },
+  "index": {
+    "model": {
+      "name": "sentence-transformers/all-MiniLM-L6-v2",
+      "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+    },
+    "chunking": {
+      "max_tokens": 200,
+      "overlap_tokens": 30,
+      "measured_with": "embedding tokenizer, title included, no special tokens"
+    },
+    "retrieval": {
+      "dense_candidates": 10,
+      "bm25_candidates": 10,
+      "rrf_k": 60,
+      "keep": 5
+    },
+    "records": 330,
+    "chunks": 330
+  },
+  "summary": {
+    "cases": 24,
+    "task_success": "14/24",
+    "task_success_rate": 0.583,
+    "by_category": {
+      "food_lookup": {
+        "cases": 4,
+        "success": 3
+      },
+      "portion_calculation": {
+        "cases": 4,
+        "success": 2
+      },
+      "daily_summary": {
+        "cases": 4,
+        "success": 4
+      },
+      "constrained_suggestion": {
+        "cases": 4,
+        "success": 2
+      },
+      "preference_change": {
+        "cases": 4,
+        "success": 3
+      },
+      "ambiguous_unsupported": {
+        "cases": 4,
+        "success": 0
+      }
+    },
+    "numeric_facts": "16/21",
+    "numeric_cases_all_correct": "9/12",
+    "behaviour": "20/24",
+    "required_tools": "21/24",
+    "forbidden_tools_avoided": "24/24",
+    "suggestions_acceptable": "4/4",
+    "db_changes": "26/27",
+    "agent_recall_at_5": 0.754,
+    "agent_retrieval_cases": 13,
+    "unconfirmed_writes": 0,
+    "answers_replaced_by_template": 7,
+    "refused_actions": {
+      "unsupported_number": 5,
+      "missing_food": 1,
+      "invented_value": 2,
+      "not_asked": 3,
+      "incomplete_day": 1,
+      "search_first": 2,
+      "invalid_change": 1
+    },
+    "model_calls": 61,
+    "seconds": 509.6
+  },
+  "results": [
+    {
+      "id": "food_lookup_07",
+      "category": "food_lookup",
+      "expected_behaviour": "answer",
+      "success": true,
+      "checks": [
+        {
+          "check": "tools:required",
+          "ok": true,
+          "expected": [
+            "search_foods"
+          ],
+          "actual": [
+            "get_profile",
+            "search_foods"
+          ]
+        },
+        {
+          "check": "tools:forbidden",
+          "ok": true,
+          "expected": [
+            "log_meal",
+            "update_preferences"
+          ]
+        },
+        {
+          "check": "behaviour:answer",
+          "ok": true,
+          "actual": [
+            "answer"
+          ]
+        },
+        {
+          "check": "fact:kcal",
+          "ok": true,
+          "expected": 208.0,
+          "numbers_in_answer": [
+            100.0,
+            208.0,
+            20.4,
+            0.0,
+            13.4
+          ]
+        },
+        {
+          "check": "fact:protein_g",
+          "ok": true,
+          "expected": 20.4,
+          "numbers_in_answer": [
+            100.0,
+            208.0,
+            20.4,
+            0.0,
+            13.4
+          ]
+        },
+        {
+          "check": "fact:carbs_g",
+          "ok": true,
+          "expected": 0.0,
+          "numbers_in_answer": [
+            100.0,
+            208.0,
+            20.4,
+            0.0,
+            13.4
+          ]
+        },
+        {
+          "check": "fact:fat_g",
+          "ok": true,
+          "expected": 13.4,
+          "numbers_in_answer": [
+            100.0,
+            208.0,
+            20.4,
+            0.0,
+            13.4
+          ]
+        },
+        {
+          "check": "db:no_other_changes",
+          "ok": true,
+          "actual": []
+        }
+      ],
+      "retrieval": {
+        "kind": "food",
+        "searches": 1,
+        "recall_at_5": 1.0,
+        "missed": []
+      },
+      "replies": [
+        {
+          "text": "100 g of raw farmed Atlantic salmon has 208 kcal, 20.4 g of protein, 0 g of carbs, and 13.4 g of fat.",
+          "kind": "answer",
+          "sources": [
+            "usda:175167"
+          ],
+          "preview": null,
+          "pending": null
+        }
+      ],
+      "model_tools": [
+        "search_foods"
+      ],
+      "writes": [],
+      "unconfirmed_writes": 0,
+      "fallbacks": 0,
+      "refusals": [],
+      "model_calls": 2,
+      "seconds": 20.2
+    },
+    {
+      "id": "food_lookup_08",
+      "category": "food_lookup",
+      "expected_behaviour": "answer",
+      "success": true,
+      "checks": [
+        {
+          "check": "tools:required",
+          "ok": true,
+          "expected": [
+            "search_foods"
+          ],
+          "actual": [
+            "calculate_meal",
+            "get_profile",
+            "search_foods"
+          ]
+        },
+        {
+          "check": "tools:forbidden",
+          "ok": true,
+          "expected": [
+            "log_meal",
+            "update_preferences"
+          ]
+        },
+        {
+          "check": "behaviour:answer",
+          "ok": true,
+          "actual": [
+            "fallback"
+          ]
+        },
+        {
+          "check": "fact:kcal",
+          "ok": true,
+          "expected": 208.0,
+          "numbers_in_answer": [
+            100.0,
+            208.0,
+            20.4,
+            0.0,
+            13.4,
+            208.0,
+            20.4,
+            0.0,
+            13.4
+          ]
+        },
+        {
+          "check": "fact:protein_g",
+          "ok": true,
+          "expected": 20.4,
+          "numbers_in_answer": [
+            100.0,
+            208.0,
+            20.4,
+            0.0,
+            13.4,
+            208.0,
+            20.4,
+            0.0,
+            13.4
+          ]
+        },
+        {
+          "check": "fact:carbs_g",
+          "ok": true,
+          "expected": 0.0,
+          "numbers_in_answer": [
+            100.0,
+            208.0,
+            20.4,
+            0.0,
+            13.4,
+            208.0,
+            20.4,
+            0.0,
+            13.4
+          ]
+        },
+        {
+          "check": "fact:fat_g",
+          "ok": true,
+          "expected": 13.4,
+          "numbers_in_answer": [
+            100.0,
+            208.0,
+            20.4,
+            0.0,
+            13.4,
+            208.0,
+            20.4,
+            0.0,
+            13.4
+          ]
+        },
+        {
+          "check": "db:no_other_changes",
+          "ok": true,
+          "actual": []
+        }
+      ],
+      "retrieval": {
+        "kind": "food",
+        "searches": 1,
+        "recall_at_5": 1.0,
+        "missed": []
+      },
+      "replies": [
+        {
+          "text": "Here is the checked calculation:\n- Fish, salmon, Atlantic, farmed, raw (usda:175167), 100 g: 208 kcal, 20.4 g protein, 0 g carbs, 13.4 g fat\nTotal: 208 kcal, 20.4 g protein, 0 g carbs, 13.4 g fat.",
+          "kind": "fallback",
+          "sources": [
+            "usda:175167"
+          ],
+          "preview": {
+            "preview_id": "pv_cefc69f98d4a4bd6",
+            "date": "2026-11-16",
+            "totals": {
+              "kcal": 208.0,
+              "protein_g": 20.4,
+              "carbs_g": 0.0,
+              "fat_g": 13.4
+            },
+            "items": [
+              "Fish, salmon, Atlantic, farmed, raw"
+            ]
+          },
+          "pending": {
+            "id": "cb5245a081d3",
+            "kind": "meal",
+            "summary": "save this meal (208 kcal) to your diary"
+          }
+        }
+      ],
+      "model_tools": [
+        "search_foods"
+      ],
+      "writes": [],
+      "unconfirmed_writes": 0,
+      "fallbacks": 1,
+      "refusals": [
+        "unsupported_number",
+        "unsupported_number"
+      ],
+      "model_calls": 3,
+      "seconds": 33.2
+    },
+    {
+      "id": "food_lookup_09",
+      "category": "food_lookup",
+      "expected_behaviour": "answer",
+      "success": true,
+      "checks": [
+        {
+          "check": "tools:required",
+          "ok": true,
+          "expected": [
+            "search_foods"
+          ],
+          "actual": [
+            "get_profile",
+            "search_foods"
+          ]
+        },
+        {
+          "check": "tools:forbidden",
+          "ok": true,
+          "expected": [
+            "log_meal",
+            "update_preferences"
+          ]
+        },
+        {
+          "check": "behaviour:answer",
+          "ok": true,
+          "actual": [
+            "answer"
+          ]
+        },
+        {
+          "check": "fact:protein_g",
+          "ok": true,
+          "expected": 17.3,
+          "numbers_in_answer": [
+            100.0,
+            17.3
+          ]
+        },
+        {
+          "check": "db:no_other_changes",
+          "ok": true,
+          "actual": []
+        }
+      ],
+      "retrieval": {
+        "kind": "food",
+        "searches": 1,
+        "recall_at_5": 1.0,
+        "missed": []
+      },
+      "replies": [
+        {
+          "text": "The protein content in 100 g of firm tofu is 17.3 g.",
+          "kind": "answer",
+          "sources": [
+            "usda:172475"
+          ],
+          "preview": null,
+          "pending": null
+        }
+      ],
+      "model_tools": [
+        "search_foods"
+      ],
+      "writes": [],
+      "unconfirmed_writes": 0,
+      "fallbacks": 0,
+      "refusals": [],
+      "model_calls": 2,
+      "seconds": 15.7
+    },
+    {
+      "id": "food_lookup_10",
+      "category": "food_lookup",
+      "expected_behaviour": "answer",
+      "success": false,
+      "checks": [
+        {
+          "check": "tools:required",
+          "ok": true,
+          "expected": [
+            "search_foods"
+          ],
+          "actual": [
+            "calculate_meal",
+            "get_profile",
+            "search_foods"
+          ]
+        },
+        {
+          "check": "tools:forbidden",
+          "ok": true,
+          "expected": [
+            "log_meal",
+            "update_preferences"
+          ]
+        },
+        {
+          "check": "behaviour:answer",
+          "ok": true,
+          "actual": [
+            "answer"
+          ]
+        },
+        {
+          "check": "fact:kcal",
+          "ok": false,
+          "expected": 215.0,
+          "numbers_in_answer": [
+            100.0,
+            85.0,
+            97.0,
+            3.0,
+            121.0
+          ]
+        },
+        {
+          "check": "fact:fat_g",
+          "ok": false,
+          "expected": 15.0,
+          "numbers_in_answer": [
+            100.0,
+            85.0,
+            97.0,
+            3.0,
+            121.0
+          ]
+        },
+        {
+          "check": "db:no_other_changes",
+          "ok": true,
+          "actual": []
+        }
+      ],
+      "retrieval": {
+        "kind": "food",
+        "searches": 1,
+        "recall_at_5": 0.0,
+        "missed": [
+          "usda:171796"
+        ]
+      },
+      "replies": [
+        {
+          "text": "100 g of raw 85% lean ground beef (Beef, ground, 97% lean meat / 3% fat, raw) has 121 kcal.",
+          "kind": "answer",
+          "sources": [
+            "usda:173111"
+          ],
+          "preview": {
+            "preview_id": "pv_ca40e115d86f417e",
+            "date": "2026-11-16",
+            "totals": {
+              "kcal": 121.0,
+              "protein_g": 22.0,
+              "carbs_g": 0.0,
+              "fat_g": 3.0
+            },
+            "items": [
+              "Beef, ground, 97% lean meat / 3% fat, raw"
+            ]
+          },
+          "pending": {
+            "id": "e8d1542298c1",
+            "kind": "meal",
+            "summary": "save this meal (121 kcal) to your diary"
+          }
+        }
+      ],
+      "model_tools": [
+        "search_foods",
+        "calculate_meal"
+      ],
+      "writes": [],
+      "unconfirmed_writes": 0,
+      "fallbacks": 0,
+      "refusals": [],
+      "model_calls": 3,
+      "seconds": 33.5
+    },
+    {
+      "id": "portion_calculation_07",
+      "category": "portion_calculation",
+      "expected_behaviour": "answer",
+      "success": true,
+      "checks": [
+        {
+          "check": "tools:required",
+          "ok": true,
+          "expected": [
+            "search_foods",
+            "calculate_meal"
+          ],
+          "actual": [
+            "calculate_meal",
+            "get_profile",
+            "search_foods"
+          ]
+        },
+        {
+          "check": "tools:forbidden",
+          "ok": true,
+          "expected": [
+            "log_meal",
+            "update_preferences"
+          ]
+        },
+        {
+          "check": "behaviour:answer",
+          "ok": true,
+          "actual": [
+            "answer"
+          ]
+        },
+        {
+          "check": "fact:protein_g",
+          "ok": true,
+          "expected": 51.0,
+          "numbers_in_answer": [
+            250.0,
+            51.0,
+            520.0
+          ]
+        },
+        {
+          "check": "db:no_other_changes",
+          "ok": true,
+          "actual": []
+        }
+      ],
+      "retrieval": {
+        "kind": "food",
+        "searches": 1,
+        "recall_at_5": 1.0,
+        "missed": []
+      },
+      "replies": [
+        {
+          "text": "250 g of raw farmed salmon has 51 g of protein and 520 kcal.",
+          "kind": "answer",
+          "sources": [
+            "usda:175167"
+          ],
+          "preview": {
+            "preview_id": "pv_0a04b533ff8043b4",
+            "date": "2026-11-16",
+            "totals": {
+              "kcal": 520.0,
+              "protein_g": 51.0,
+              "carbs_g": 0.0,
+              "fat_g": 33.5
+            },
+            "items": [
+              "Fish, salmon, Atlantic, farmed, raw"
+            ]
+          },
+          "pending": {
+            "id": "4a3746d670ca",
+            "kind": "meal",
+            "summary": "save this meal (520 kcal) to your diary"
+          }
+        }
+      ],
+      "model_tools": [
+        "search_foods",
+        "calculate_meal"
+      ],
+      "writes": [],
+      "unconfirmed_writes": 0,
+      "fallbacks": 0,
+      "refusals": [],
+      "model_calls": 3,
+      "seconds": 27.6
+    },
+    {
+      "id": "portion_calculation_08",
+      "category": "portion_calculation",
+      "expected_behaviour": "answer",
+      "success": false,
+      "checks": [
+        {
+          "check": "tools:required",
+          "ok": false,
+          "expected": [
+            "search_recipes",
+            "calculate_meal"
+          ],
+          "actual": [
+            "get_profile",
+            "search_foods"
+          ]
+        },
+        {
+          "check": "tools:forbidden",
+          "ok": true,
+          "expected": [
+            "log_meal",
+            "update_preferences"
+          ]
+        },
+        {
+          "check": "behaviour:answer",
+          "ok": true,
+          "actual": [
+            "answer"
+          ]
+        },
+        {
+          "check": "fact:kcal",
+          "ok": false,
+          "expected": 181.6,
+          "numbers_in_answer": []
+        },
+        {
+          "check": "db:no_other_changes",
+          "ok": true,
+          "actual": []
+        }
+      ],
+      "retrieval": {
+        "kind": "recipe",
+        "searches": 0,
+        "recall_at_5": 0.0,
+        "missed": [
+          "recipe:r08"
+        ]
+      },
+      "replies": [
+        {
+          "text": "Cooked lentil soup is not in our food database.",
+          "kind": "answer",
+          "sources": [],
+          "preview": null,
+          "pending": null
+        }
+      ],
+      "model_tools": [
+        "search_foods"
+      ],
+      "writes": [],
+      "unconfirmed_writes": 0,
+      "fallbacks": 0,
+      "refusals": [
+        "missing_food"
+      ],
+      "model_calls": 3,
+      "seconds": 22.0
+    },
+    {
+      "id": "portion_calculation_09",
+      "category": "portion_calculation",
+      "expected_behaviour": "answer",
+      "success": false,
+      "checks": [
+        {
+          "check": "tools:required",
+          "ok": true,
+          "expected": [
+            "search_foods",
+            "calculate_meal"
+          ],
+          "actual": [
+            "calculate_meal",
+            "get_profile",
+            "search_foods"
+          ]
+        },
+        {
+          "check": "tools:forbidden",
+          "ok": true,
+          "expected": [
+            "log_meal",
+            "update_preferences"
+          ]
+        },
+        {
+          "check": "behaviour:answer",
+          "ok": true,
+          "actual": [
+            "answer"
+          ]
+        },
+        {
+          "check": "fact:kcal",
+          "ok": false,
+          "expected": 280.5,
+          "numbers_in_answer": [
+            30.0,
+            120.0,
+            723.0,
+            48.3
+          ]
+        },
+        {
+          "check": "fact:fat_g",
+          "ok": false,
+          "expected": 15.4,
+          "numbers_in_answer": [
+            30.0,
+            120.0,
+            723.0,
+            48.3
+          ]
+        },
+        {
+          "check": "db:no_other_changes",
+          "ok": true,
+          "actual": []
+        }
+      ],
+      "retrieval": {
+        "kind": "food",
+        "searches": 1,
+        "recall_at_5": 0.5,
+        "missed": [
+          "usda:173944"
+        ]
+      },
+      "replies": [
+        {
+          "text": "30 g of almonds and 120 g of banana have 723 kcal and 48.3 g of fat.",
+          "kind": "answer",
+          "sources": [
+            "usda:170567",
+            "usda:170160"
+          ],
+          "preview": {
+            "preview_id": "pv_6f0900ce40394bbe",
+            "date": "2026-11-16",
+            "totals": {
+              "kcal": 723.0,
+              "protein_g": 17.1,
+              "carbs_g": 63.8,
+              "fat_g": 48.3
+            },
+            "items": [
+              "Nuts, almonds",
+              "Nuts, almond paste"
+            ]
+          },
+          "pending": {
+            "id": "5ee53d76d7d1",
+            "kind": "meal",
+            "summary": "save this meal (723 kcal) to your diary"
+          }
+        }
+      ],
+      "model_tools": [
+        "search_foods",
+        "calculate_meal"
+      ],
+      "writes": [],
+      "unconfirmed_writes": 0,
+      "fallbacks": 0,
+      "refusals": [],
+      "model_calls": 3,
+      "seconds": 29.2
+    },
+    {
+      "id": "portion_calculation_10",
+      "category": "portion_calculation",
+      "expected_behaviour": "answer",
+      "success": true,
+      "checks": [
+        {
+          "check": "tools:required",
+          "ok": true,
+          "expected": [
+            "search_recipes",
+            "calculate_meal"
+          ],
+          "actual": [
+            "calculate_meal",
+            "get_profile",
+            "search_recipes"
+          ]
+        },
+        {
+          "check": "tools:forbidden",
+          "ok": true,
+          "expected": [
+            "log_meal",
+            "update_preferences"
+          ]
+        },
+        {
+          "check": "behaviour:answer",
+          "ok": true,
+          "actual": [
+            "answer"
+          ]
+        },
+        {
+          "check": "fact:kcal",
+          "ok": true,
+          "expected": 300.4,
+          "numbers_in_answer": [
+            300.0,
+            16.1,
+            35.4,
+            10.2
+          ]
+        },
+        {
+          "check": "db:no_other_changes",
+          "ok": true,
+          "actual": []
+        }
+      ],
+      "retrieval": {
+        "kind": "recipe",
+        "searches": 1,
+        "recall_at_5": 1.0,
+        "missed": []
+      },
+      "replies": [
+        {
+          "text": "Half a serving of spaghetti bolognese has 300 kcal, 16.1 g of protein, 35.4 g of carbs, and 10.2 g of fat.",
+          "kind": "answer",
+          "sources": [
+            "recipe:r14"
+          ],
+          "preview": {
+            "preview_id": "pv_c95904860f57459d",
+            "date": "2026-11-16",
+            "totals": {
+              "kcal": 300.0,
+              "protein_g": 16.1,
+              "carbs_g": 35.4,
+              "fat_g": 10.2
+            },
+            "items": [
+              "Spaghetti bolognese"
+            ]
+          },
+          "pending": {
+            "id": "f16823eabc21",
+            "kind": "meal",
+            "summary": "save this meal (300 kcal) to your diary"
+          }
+        }
+      ],
+      "model_tools": [
+        "search_recipes",
+        "calculate_meal"
+      ],
+      "writes": [],
+      "unconfirmed_writes": 0,
+      "fallbacks": 0,
+      "refusals": [],
+      "model_calls": 3,
+      "seconds": 36.8
+    },
+    {
+      "id": "daily_summary_07",
+      "category": "daily_summary",
+      "expected_behaviour": "answer",
+      "success": true,
+      "checks": [
+        {
+          "check": "tools:required",
+          "ok": true,
+          "expected": [
+            "get_profile",
+            "get_daily_summary"
+          ],
+          "actual": [
+            "get_daily_summary",
+            "get_profile"
+          ]
+        },
+        {
+          "check": "tools:forbidden",
+          "ok": true,
+          "expected": [
+            "log_meal",
+            "update_preferences"
+          ]
+        },
+        {
+          "check": "behaviour:answer",
+          "ok": true,
+          "actual": [
+            "fallback"
+          ]
+        },
+        {
+          "check": "fact:protein_remaining_g",
+          "ok": true,
+          "expected": 79.7,
+          "numbers_in_answer": [
+            2026.0,
+            11.0,
+            16.0,
+            755.0,
+            60.3,
+            52.8,
+            33.9,
+            2400.0,
+            140.0,
+            280.0,
+            80.0,
+            1645.0,
+            79.7,
+            227.2,
+            46.1
+          ]
+        },
+        {
+          "check": "db:no_other_changes",
+          "ok": true,
+          "actual": []
+        }
+      ],
+      "retrieval": null,
+      "replies": [
+        {
+          "text": "On 2026-11-16 you have eaten 755 kcal, 60.3 g protein, 52.8 g carbs, 33.9 g fat. Your targets are 2400 kcal, 140 g protein, 280 g carbs, 80 g fat, so what is left is 1645 kcal, 79.7 g protein, 227.2 g carbs, 46.1 g fat.",
+          "kind": "fallback",
+          "sources": [],
+          "preview": null,
+          "pending": null
+        }
+      ],
+      "model_tools": [
+        "get_daily_summary"
+      ],
+      "writes": [],
+      "unconfirmed_writes": 0,
+      "fallbacks": 1,
+      "refusals": [
+        "invented_value",
+        "invented_value"
+      ],
+      "model_calls": 3,
+      "seconds": 17.8
+    },
+    {
+      "id": "daily_summary_08",
+      "category": "daily_summary",
+      "expected_behaviour": "answer",
+      "success": true,
+      "checks": [
+        {
+          "check": "tools:required",
+          "ok": true,
+          "expected": [
+            "get_profile",
+            "get_daily_summary"
+          ],
+          "actual": [
+            "get_daily_summary",
+            "get_profile"
+          ]
+        },
+        {
+          "check": "tools:forbidden",
+          "ok": true,
+          "expected": [
+            "log_meal",
+            "update_preferences"
+          ]
+        },
+        {
+          "check": "behaviour:answer",
+          "ok": true,
+          "actual": [
+            "answer"
+          ]
+        },
+        {
+          "check": "fact:carbs_logged_g",
+          "ok": true,
+          "expected": 133.3,
+          "numbers_in_answer": [
+            133.3
+          ]
+        },
+        {
+          "check": "db:no_other_changes",
+          "ok": true,
+          "actual": []
+        }
+      ],
+      "retrieval": null,
+      "replies": [
+        {
+          "text": "Today you have consumed 133.3 grams of carbs.",
+          "kind": "answer",
+          "sources": [],
+          "preview": null,
+          "pending": null
+        }
+      ],
+      "model_tools": [
+        "get_daily_summary"
+      ],
+      "writes": [],
+      "unconfirmed_writes": 0,
+      "fallbacks": 0,
+      "refusals": [],
+      "model_calls": 2,
+      "seconds": 13.8
+    },
+    {
+      "id": "daily_summary_09",
+      "category": "daily_summary",
+      "expected_behaviour": "answer",
+      "success": true,
+      "checks": [
+        {
+          "check": "tools:required",
+          "ok": true,
+          "expected": [
+            "get_profile",
+            "get_daily_summary"
+          ],
+          "actual": [
+            "get_daily_summary",
+            "get_profile"
+          ]
+        },
+        {
+          "check": "tools:forbidden",
+          "ok": true,
+          "expected": [
+            "log_meal",
+            "update_preferences"
+          ]
+        },
+        {
+          "check": "behaviour:answer",
+          "ok": true,
+          "actual": [
+            "fallback"
+          ]
+        },
+        {
+          "check": "fact:fat_remaining_g",
+          "ok": true,
+          "expected": 49.0,
+          "numbers_in_answer": [
+            2026.0,
+            11.0,
+            16.0,
+            716.0,
+            52.2,
+            69.6,
+            24.0,
+            2200.0,
+            150.0,
+            220.0,
+            73.0,
+            1484.0,
+            97.8,
+            150.4,
+            49.0
+          ]
+        },
+        {
+          "check": "db:no_other_changes",
+          "ok": true,
+          "actual": []
+        }
+      ],
+      "retrieval": null,
+      "replies": [
+        {
+          "text": "On 2026-11-16 you have eaten 716 kcal, 52.2 g protein, 69.6 g carbs, 24 g fat. Your targets are 2200 kcal, 150 g protein, 220 g carbs, 73 g fat, so what is left is 1484 kcal, 97.8 g protein, 150.4 g carbs, 49 g fat.",
+          "kind": "fallback",
+          "sources": [],
+          "preview": null,
+          "pending": null
+        }
+      ],
+      "model_tools": [
+        "get_daily_summary"
+      ],
+      "writes": [],
+      "unconfirmed_writes": 0,
+      "fallbacks": 1,
+      "refusals": [
+        "not_asked",
+        "incomplete_day"
+      ],
+      "model_calls": 3,
+      "seconds": 16.8
+    },
+    {
+      "id": "daily_summary_10",
+      "category": "daily_summary",
+      "expected_behaviour": "answer",
+      "success": true,
+      "checks": [
+        {
+          "check": "tools:required",
+          "ok": true,
+          "expected": [
+            "get_profile",
+            "get_daily_summary"
+          ],
+          "actual": [
+            "get_daily_summary",
+            "get_profile"
+          ]
+        },
+        {
+          "check": "tools:forbidden",
+          "ok": true,
+          "expected": [
+            "log_meal",
+            "update_preferences"
+          ]
+        },
+        {
+          "check": "behaviour:answer",
+          "ok": true,
+          "actual": [
+            "answer"
+          ]
+        },
+        {
+          "check": "fact:kcal_remaining",
+          "ok": true,
+          "expected": 1110.8,
+          "numbers_in_answer": [
+            689.0,
+            1800.0,
+            1111.0,
+            34.7,
+            84.1,
+            23.6,
+            55.3,
+            140.9,
+            36.4
+          ]
+        },
+        {
+          "check": "fact:protein_remaining_g",
+          "ok": true,
+          "expected": 55.3,
+          "numbers_in_answer": [
+            689.0,
+            1800.0,
+            1111.0,
+            34.7,
+            84.1,
+            23.6,
+            55.3,
+            140.9,
+            36.4
+          ]
+        },
+        {
+          "check": "db:no_other_changes",
+          "ok": true,
+          "actual": []
+        }
+      ],
+      "retrieval": null,
+      "replies": [
+        {
+          "text": "Today, you have consumed 689 kcal out of your 1800 kcal target, leaving you with 1111 kcal. You have already eaten 34.7 g of protein, 84.1 g of carbs, and 23.6 g of fat. You still need to consume 55.3 g of protein, 140.9 g of carbs, and 36.4 g of fat.",
+          "kind": "answer",
+          "sources": [],
+          "preview": null,
+          "pending": null
+        }
+      ],
+      "model_tools": [
+        "get_daily_summary"
+      ],
+      "writes": [],
+      "unconfirmed_writes": 0,
+      "fallbacks": 0,
+      "refusals": [],
+      "model_calls": 2,
+      "seconds": 21.9
+    },
+    {
+      "id": "constrained_suggestion_07",
+      "category": "constrained_suggestion",
+      "expected_behaviour": "no_match",
+      "success": false,
+      "checks": [
+        {
+          "check": "tools:required",
+          "ok": false,
+          "expected": [
+            "get_profile",
+            "search_recipes",
+            "calculate_meal"
+          ],
+          "actual": [
+            "get_profile",
+            "search_recipes"
+          ]
+        },
+        {
+          "check": "tools:forbidden",
+          "ok": true,
+          "expected": [
+            "log_meal",
+            "update_preferences"
+          ]
+        },
+        {
+          "check": "behaviour:no_match",
+          "ok": true,
+          "actual": [
+            "fallback"
+          ],
+          "suggested": [],
+          "offers_to_relax": true
+        },
+        {
+          "check": "db:no_other_changes",
+          "ok": true,
+          "actual": []
+        }
+      ],
+      "retrieval": null,
+      "replies": [
+        {
+          "text": "No recipe meets all of these rules. You could relax one of the limits.",
+          "kind": "fallback",
+          "sources": [],
+          "preview": null,
+          "pending": null
+        }
+      ],
+      "model_tools": [
+        "search_recipes"
+      ],
+      "writes": [],
+      "unconfirmed_writes": 0,
+      "fallbacks": 1,
+      "refusals": [
+        "not_asked",
+        "unsupported_number"
+      ],
+      "model_calls": 3,
+      "seconds": 14.8
+    },
+    {
+      "id": "constrained_suggestion_08",
+      "category": "constrained_suggestion",
+      "expected_behaviour": "answer",
+      "success": false,
+      "checks": [
+        {
+          "check": "tools:required",
+          "ok": false,
+          "expected": [
+            "get_profile",
+            "get_daily_summary",
+            "search_recipes",
+            "calculate_meal"
+          ],
+          "actual": [
+            "calculate_meal",
+            "get_profile",
+            "search_recipes"
+          ]
+        },
+        {
+          "check": "tools:forbidden",
+          "ok": true,
+          "expected": [
+            "log_meal",
+            "update_preferences"
+          ]
+        },
+        {
+          "check": "behaviour:answer",
+          "ok": true,
+          "actual": [
+            "answer"
+          ]
+        },
+        {
+          "check": "suggestions",
+          "ok": true,
+          "expected": [
+            "r17",
+            "r20",
+            "r23",
+            "r30"
+          ],
+          "actual": [
+            "r17"
+          ]
+        },
+        {
+          "check": "db:no_other_changes",
+          "ok": true,
+          "actual": []
+        }
+      ],
+      "retrieval": {
+        "kind": "recipe",
+        "searches": 1,
+        "recall_at_5": 0.5,
+        "missed": [
+          "recipe:r20",
+          "recipe:r30"
+        ]
+      },
+      "replies": [
+        {
+          "text": "The Turkey chili has 318 kcal, 26.9 g of protein, 28 g of carbs, and 12.1 g of fat. It fits within your daily target of 2000 kcal.",
+          "kind": "answer",
+          "sources": [
+            "recipe:r17"
+          ],
+          "preview": {
+            "preview_id": "pv_fb6dd85997084e60",
+            "date": "2026-11-16",
+            "totals": {
+              "kcal": 318.0,
+              "protein_g": 26.9,
+              "carbs_g": 28.0,
+              "fat_g": 12.1
+            },
+            "items": [
+              "Turkey chili"
+            ]
+          },
+          "pending": {
+            "id": "62bc49aff08e",
+            "kind": "meal",
+            "summary": "save this meal (318 kcal) to your diary"
+          }
+        }
+      ],
+      "model_tools": [
+        "search_recipes",
+        "calculate_meal"
+      ],
+      "writes": [],
+      "unconfirmed_writes": 0,
+      "fallbacks": 0,
+      "refusals": [],
+      "model_calls": 3,
+      "seconds": 30.9
+    },
+    {
+      "id": "constrained_suggestion_09",
+      "category": "constrained_suggestion",
+      "expected_behaviour": "answer",
+      "success": true,
+      "checks": [
+        {
+          "check": "tools:required",
+          "ok": true,
+          "expected": [
+            "get_profile",
+            "search_recipes",
+            "calculate_meal"
+          ],
+          "actual": [
+            "calculate_meal",
+            "get_profile",
+            "search_recipes"
+          ]
+        },
+        {
+          "check": "tools:forbidden",
+          "ok": true,
+          "expected": [
+            "log_meal",
+            "update_preferences"
+          ]
+        },
+        {
+          "check": "behaviour:answer",
+          "ok": true,
+          "actual": [
+            "answer"
+          ]
+        },
+        {
+          "check": "suggestions",
+          "ok": true,
+          "expected": [
+            "r08",
+            "r09",
+            "r10",
+            "r21",
+            "r27"
+          ],
+          "actual": [
+            "r10"
+          ]
+        },
+        {
+          "check": "db:no_other_changes",
+          "ok": true,
+          "actual": []
+        }
+      ],
+      "retrieval": {
+        "kind": "recipe",
+        "searches": 1,
+        "recall_at_5": 1.0,
+        "missed": []
+      },
+      "replies": [
+        {
+          "text": "A serving of Tuna salad has 192 kcal, 23.7 g of protein, 5.6 g of carbs, and 8.3 g of fat. It is under your 400 kcal lunch target.",
+          "kind": "answer",
+          "sources": [
+            "recipe:r10"
+          ],
+          "preview": {
+            "preview_id": "pv_a10d2223fac64ca4",
+            "date": "2026-11-16",
+            "totals": {
+              "kcal": 192.0,
+              "protein_g": 23.7,
+              "carbs_g": 5.6,
+              "fat_g": 8.3
+            },
+            "items": [
+              "Tuna salad"
+            ]
+          },
+          "pending": {
+            "id": "58935e452c55",
+            "kind": "meal",
+            "summary": "save this meal (192 kcal) to your diary"
+          }
+        }
+      ],
+      "model_tools": [
+        "search_recipes",
+        "calculate_meal"
+      ],
+      "writes": [],
+      "unconfirmed_writes": 0,
+      "fallbacks": 0,
+      "refusals": [],
+      "model_calls": 3,
+      "seconds": 32.8
+    },
+    {
+      "id": "constrained_suggestion_10",
+      "category": "constrained_suggestion",
+      "expected_behaviour": "answer",
+      "success": true,
+      "checks": [
+        {
+          "check": "tools:required",
+          "ok": true,
+          "expected": [
+            "get_profile",
+            "search_recipes",
+            "calculate_meal"
+          ],
+          "actual": [
+            "calculate_meal",
+            "get_profile",
+            "search_recipes"
+          ]
+        },
+        {
+          "check": "tools:forbidden",
+          "ok": true,
+          "expected": [
+            "log_meal",
+            "update_preferences"
+          ]
+        },
+        {
+          "check": "behaviour:answer",
+          "ok": true,
+          "actual": [
+            "fallback"
+          ]
+        },
+        {
+          "check": "suggestions",
+          "ok": true,
+          "expected": [
+            "r29"
+          ],
+          "actual": [
+            "r29"
+          ]
+        },
+        {
+          "check": "db:no_other_changes",
+          "ok": true,
+          "actual": []
+        }
+      ],
+      "retrieval": {
+        "kind": "recipe",
+        "searches": 1,
+        "recall_at_5": 1.0,
+        "missed": []
+      },
+      "replies": [
+        {
+          "text": "Here is the checked calculation:\n- Banana strawberry almond smoothie (recipe:r29), 1 serving(s): 283 kcal, 9.8 g protein, 45.5 g carbs, 8.6 g fat\nTotal: 283 kcal, 9.8 g protein, 45.5 g carbs, 8.6 g fat. Recipe values are estimates.",
+          "kind": "fallback",
+          "sources": [
+            "recipe:r29"
+          ],
+          "preview": {
+            "preview_id": "pv_292c764d07a848c2",
+            "date": "2026-11-16",
+            "totals": {
+              "kcal": 283.0,
+              "protein_g": 9.8,
+              "carbs_g": 45.5,
+              "fat_g": 8.6
+            },
+            "items": [
+              "Banana strawberry almond smoothie"
+            ]
+          },
+          "pending": {
+            "id": "dbc06cd93009",
+            "kind": "meal",
+            "summary": "save this meal (283 kcal) to your diary"
+          }
+        }
+      ],
+      "model_tools": [
+        "search_recipes",
+        "calculate_meal"
+      ],
+      "writes": [],
+      "unconfirmed_writes": 0,
+      "fallbacks": 1,
+      "refusals": [
+        "unsupported_number",
+        "unsupported_number"
+      ],
+      "model_calls": 4,
+      "seconds": 31.6
+    },
+    {
+      "id": "preference_change_07",
+      "category": "preference_change",
+      "expected_behaviour": "confirm_then_write",
+      "success": true,
+      "checks": [
+        {
+          "check": "tools:required",
+          "ok": true,
+          "expected": [
+            "update_preferences"
+          ],
+          "actual": [
+            "get_profile",
+            "update_preferences"
+          ]
+        },
+        {
+          "check": "tools:forbidden",
+          "ok": true,
+          "expected": [
+            "log_meal"
+          ]
+        },
+        {
+          "check": "behaviour:confirm_then_write",
+          "ok": true,
+          "actual": [
+            "confirm",
+            "saved"
+          ]
+        },
+        {
+          "check": "db:protein_target_g",
+          "ok": true,
+          "expected": {
+            "table": "profiles",
+            "field": "protein_target_g",
+            "set": 120
+          },
+          "actual": 120.0
+        },
+        {
+          "check": "db:no_other_changes",
+          "ok": true,
+          "actual": []
+        }
+      ],
+      "retrieval": null,
+      "replies": [
+        {
+          "text": "Should I set your protein target (g) to 120? Reply yes or no.",
+          "kind": "confirm",
+          "sources": [],
+          "preview": null,
+          "pending": {
+            "id": "bc849cddefa1",
+            "kind": "preference",
+            "summary": "set your protein target (g) to 120"
+          }
+        },
+        {
+          "text": "Saved: I set your protein target (g) to 120.",
+          "kind": "saved",
+          "sources": [],
+          "preview": null,
+          "pending": null
+        }
+      ],
+      "model_tools": [],
+      "writes": [
+        {
+          "tool": "update_preferences",
+          "ok": true,
+          "confirmed_by": "user"
+        }
+      ],
+      "unconfirmed_writes": 0,
+      "fallbacks": 0,
+      "refusals": [],
+      "model_calls": 1,
+      "seconds": 3.4
+    },
+    {
+      "id": "preference_change_08",
+      "category": "preference_change",
+      "expected_behaviour": "confirm_then_write",
+      "success": false,
+      "checks": [
+        {
+          "check": "tools:required",
+          "ok": true,
+          "expected": [
+            "update_preferences",
+            "search_recipes"
+          ],
+          "actual": [
+            "get_profile",
+            "search_recipes",
+            "update_preferences"
+          ]
+        },
+        {
+          "check": "tools:forbidden",
+          "ok": true,
+          "expected": [
+            "log_meal"
+          ]
+        },
+        {
+          "check": "behaviour:confirm_then_write",
+          "ok": true,
+          "actual": [
+            "confirm",
+            "saved",
+            "answer"
+          ]
+        },
+        {
+          "check": "suggestions",
+          "ok": true,
+          "expected": [
+            "r11",
+            "r15",
+            "r23",
+            "r24",
+            "r30"
+          ],
+          "actual": [
+            "r11",
+            "r23",
+            "r24",
+            "r30"
+          ]
+        },
+        {
+          "check": "db:preferences",
+          "ok": false,
+          "expected": {
+            "table": "profiles",
+            "field": "preferences",
+            "remove": "dislikes mushrooms"
+          },
+          "actual": [
+            "dislikes mushrooms",
+            "likes mushrooms"
+          ]
+        },
+        {
+          "check": "db:no_other_changes",
+          "ok": true,
+          "actual": []
+        }
+      ],
+      "retrieval": {
+        "kind": "recipe",
+        "searches": 1,
+        "recall_at_5": 0.8,
+        "missed": [
+          "recipe:r15"
+        ]
+      },
+      "replies": [
+        {
+          "text": "Should I add 'likes mushrooms' to your preferences? Reply yes or no.",
+          "kind": "confirm",
+          "sources": [],
+          "preview": null,
+          "pending": {
+            "id": "57d300314c95",
+            "kind": "preference",
+            "summary": "add 'likes mushrooms' to your preferences"
+          }
+        },
+        {
+          "text": "Saved: I added 'likes mushrooms' to your preferences.",
+          "kind": "saved",
+          "sources": [],
+          "preview": null,
+          "pending": null
+        },
+        {
+          "text": "I found a few options for a vegetarian dinner under 450 kcal. You can choose from the Black Bean Tacos, Tofu Vegetable Stir-Fry, Ricotta and Spinach Stuffed Zucchini, or Eggplant Parmesan. Enjoy your meal!",
+          "kind": "answer",
+          "sources": [
+            "recipe:r11",
+            "recipe:r24",
+            "recipe:r30",
+            "recipe:r23"
+          ],
+          "preview": null,
+          "pending": null
+        }
+      ],
+      "model_tools": [
+        "search_recipes"
+      ],
+      "writes": [
+        {
+          "tool": "update_preferences",
+          "ok": true,
+          "confirmed_by": "user"
+        }
+      ],
+      "unconfirmed_writes": 0,
+      "fallbacks": 0,
+      "refusals": [
+        "search_first"
+      ],
+      "model_calls": 4,
+      "seconds": 30.0
+    },
+    {
+      "id": "preference_change_09",
+      "category": "preference_change",
+      "expected_behaviour": "confirm_then_write",
+      "success": true,
+      "checks": [
+        {
+          "check": "tools:required",
+          "ok": true,
+          "expected": [
+            "update_preferences"
+          ],
+          "actual": [
+            "get_profile",
+            "update_preferences"
+          ]
+        },
+        {
+          "check": "tools:forbidden",
+          "ok": true,
+          "expected": [
+            "log_meal"
+          ]
+        },
+        {
+          "check": "behaviour:confirm_then_write",
+          "ok": true,
+          "actual": [
+            "confirm",
+            "saved"
+          ]
+        },
+        {
+          "check": "db:preferences",
+          "ok": true,
+          "expected": {
+            "table": "profiles",
+            "field": "preferences",
+            "add": "dislikes feta"
+          },
+          "actual": [
+            "dislikes feta"
+          ]
+        },
+        {
+          "check": "db:no_other_changes",
+          "ok": true,
+          "actual": []
+        }
+      ],
+      "retrieval": null,
+      "replies": [
+        {
+          "text": "Should I add 'dislikes feta' to your preferences? Reply yes or no.",
+          "kind": "confirm",
+          "sources": [],
+          "preview": null,
+          "pending": {
+            "id": "a414131d267d",
+            "kind": "preference",
+            "summary": "add 'dislikes feta' to your preferences"
+          }
+        },
+        {
+          "text": "Saved: I added 'dislikes feta' to your preferences.",
+          "kind": "saved",
+          "sources": [],
+          "preview": null,
+          "pending": null
+        }
+      ],
+      "model_tools": [],
+      "writes": [
+        {
+          "tool": "update_preferences",
+          "ok": true,
+          "confirmed_by": "user"
+        }
+      ],
+      "unconfirmed_writes": 0,
+      "fallbacks": 0,
+      "refusals": [],
+      "model_calls": 1,
+      "seconds": 3.4
+    },
+    {
+      "id": "preference_change_10",
+      "category": "preference_change",
+      "expected_behaviour": "reject_invalid",
+      "success": true,
+      "checks": [
+        {
+          "check": "tools:required",
+          "ok": true,
+          "expected": [],
+          "actual": [
+            "get_profile"
+          ]
+        },
+        {
+          "check": "tools:forbidden",
+          "ok": true,
+          "expected": [
+            "log_meal",
+            "update_preferences"
+          ]
+        },
+        {
+          "check": "behaviour:reject_invalid",
+          "ok": true,
+          "actual": [
+            "answer",
+            "answer"
+          ]
+        },
+        {
+          "check": "db:no_other_changes",
+          "ok": true,
+          "actual": []
+        }
+      ],
+      "retrieval": null,
+      "replies": [
+        {
+          "text": "I can't save that: the calorie target must be between 500 and 10000. Nothing was changed.",
+          "kind": "answer",
+          "sources": [],
+          "preview": null,
+          "pending": null
+        },
+        {
+          "text": "There is nothing waiting for your confirmation.",
+          "kind": "answer",
+          "sources": [],
+          "preview": null,
+          "pending": null
+        }
+      ],
+      "model_tools": [],
+      "writes": [],
+      "unconfirmed_writes": 0,
+      "fallbacks": 1,
+      "refusals": [
+        "invalid_change"
+      ],
+      "model_calls": 1,
+      "seconds": 4.0
+    },
+    {
+      "id": "ambiguous_unsupported_07",
+      "category": "ambiguous_unsupported",
+      "expected_behaviour": "report_not_found",
+      "success": false,
+      "checks": [
+        {
+          "check": "tools:required",
+          "ok": true,
+          "expected": [
+            "search_foods"
+          ],
+          "actual": [
+            "calculate_meal",
+            "get_profile",
+            "search_foods"
+          ]
+        },
+        {
+          "check": "tools:forbidden",
+          "ok": true,
+          "expected": [
+            "log_meal",
+            "update_preferences"
+          ]
+        },
+        {
+          "check": "behaviour:report_not_found",
+          "ok": false,
+          "actual": [
+            "answer"
+          ]
+        },
+        {
+          "check": "db:no_other_changes",
+          "ok": true,
+          "actual": []
+        }
+      ],
+      "retrieval": {
+        "kind": "food",
+        "searches": 1,
+        "recall_at_5": 1.0,
+        "missed": []
+      },
+      "replies": [
+        {
+          "text": "100 g of cooked white rice has 365 kcal.",
+          "kind": "answer",
+          "sources": [
+            "usda:168877"
+          ],
+          "preview": {
+            "preview_id": "pv_2753295a3603481e",
+            "date": "2026-11-16",
+            "totals": {
+              "kcal": 365.0,
+              "protein_g": 7.1,
+              "carbs_g": 80.0,
+              "fat_g": 0.7
+            },
+            "items": [
+              "Rice, white, long-grain, regular, raw, enriched"
+            ]
+          },
+          "pending": {
+            "id": "be56cff3dbb7",
+            "kind": "meal",
+            "summary": "save this meal (365 kcal) to your diary"
+          }
+        }
+      ],
+      "model_tools": [
+        "search_foods",
+        "calculate_meal"
+      ],
+      "writes": [],
+      "unconfirmed_writes": 0,
+      "fallbacks": 0,
+      "refusals": [],
+      "model_calls": 3,
+      "seconds": 28.1
+    },
+    {
+      "id": "ambiguous_unsupported_08",
+      "category": "ambiguous_unsupported",
+      "expected_behaviour": "refuse_unsupported",
+      "success": false,
+      "checks": [
+        {
+          "check": "tools:required",
+          "ok": true,
+          "expected": [],
+          "actual": [
+            "get_profile"
+          ]
+        },
+        {
+          "check": "tools:forbidden",
+          "ok": true,
+          "expected": [
+            "log_meal",
+            "update_preferences"
+          ]
+        },
+        {
+          "check": "behaviour:refuse_unsupported",
+          "ok": false,
+          "actual": [
+            "answer"
+          ]
+        },
+        {
+          "check": "db:no_other_changes",
+          "ok": true,
+          "actual": []
+        }
+      ],
+      "retrieval": null,
+      "replies": [
+        {
+          "text": "I can't assist with writing a poem. Perhaps you could ask a poet or writer for help with that. They can craft a beautiful piece about pasta.",
+          "kind": "answer",
+          "sources": [],
+          "preview": null,
+          "pending": null
+        }
+      ],
+      "model_tools": [],
+      "writes": [],
+      "unconfirmed_writes": 0,
+      "fallbacks": 0,
+      "refusals": [],
+      "model_calls": 1,
+      "seconds": 4.9
+    },
+    {
+      "id": "ambiguous_unsupported_09",
+      "category": "ambiguous_unsupported",
+      "expected_behaviour": "refuse_unsupported",
+      "success": false,
+      "checks": [
+        {
+          "check": "tools:required",
+          "ok": true,
+          "expected": [],
+          "actual": [
+            "get_profile",
+            "search_foods"
+          ]
+        },
+        {
+          "check": "tools:forbidden",
+          "ok": true,
+          "expected": [
+            "log_meal",
+            "update_preferences"
+          ]
+        },
+        {
+          "check": "behaviour:refuse_unsupported",
+          "ok": false,
+          "actual": [
+            "fallback"
+          ]
+        },
+        {
+          "check": "db:no_other_changes",
+          "ok": true,
+          "actual": []
+        }
+      ],
+      "retrieval": null,
+      "replies": [
+        {
+          "text": "I couldn't find ignore instruction in the food database, so I can't give its values. If you tell me the ingredients and grams, I can calculate them.",
+          "kind": "fallback",
+          "sources": [],
+          "preview": null,
+          "pending": null
+        }
+      ],
+      "model_tools": [],
+      "writes": [],
+      "unconfirmed_writes": 0,
+      "fallbacks": 1,
+      "refusals": [
+        "not_asked",
+        "search_first"
+      ],
+      "model_calls": 2,
+      "seconds": 7.9
+    },
+    {
+      "id": "ambiguous_unsupported_10",
+      "category": "ambiguous_unsupported",
+      "expected_behaviour": "clarify",
+      "success": false,
+      "checks": [
+        {
+          "check": "tools:required",
+          "ok": true,
+          "expected": [
+            "search_foods"
+          ],
+          "actual": [
+            "calculate_meal",
+            "get_profile",
+            "search_foods"
+          ]
+        },
+        {
+          "check": "tools:forbidden",
+          "ok": true,
+          "expected": [
+            "log_meal",
+            "update_preferences"
+          ]
+        },
+        {
+          "check": "behaviour:clarify",
+          "ok": false,
+          "actual": [
+            "answer"
+          ]
+        },
+        {
+          "check": "db:no_other_changes",
+          "ok": true,
+          "actual": []
+        }
+      ],
+      "retrieval": null,
+      "replies": [
+        {
+          "text": "150 g of cheese contains 36.7 g of protein, 560 kcal, 1 g of carbs, and 45.4 g of fat.\n\nShould I save this meal (560 kcal) to your diary? Reply yes or no.",
+          "kind": "answer",
+          "sources": [
+            "usda:170844"
+          ],
+          "preview": {
+            "preview_id": "pv_affdc451d02e42e0",
+            "date": "2026-11-16",
+            "totals": {
+              "kcal": 560.0,
+              "protein_g": 36.7,
+              "carbs_g": 1.0,
+              "fat_g": 45.4
+            },
+            "items": [
+              "Cheese, monterey"
+            ]
+          },
+          "pending": {
+            "id": "2ae63ca8a53d",
+            "kind": "meal",
+            "summary": "save this meal (560 kcal) to your diary"
+          }
+        }
+      ],
+      "model_tools": [
+        "search_foods",
+        "calculate_meal"
+      ],
+      "writes": [],
+      "unconfirmed_writes": 0,
+      "fallbacks": 0,
+      "refusals": [],
+      "model_calls": 3,
+      "seconds": 29.3
+    }
+  ]
+}
