@@ -566,6 +566,59 @@ We followed our own README in a fresh clone, with a new virtual environment and 
 - Retrieval on the test questions: BM25 alone (0.823) is slightly above hybrid (0.808), the opposite of dev. With 13 cases that is one record.
 - We have tried the setup on one machine type only (Ubuntu 24.04, CPU).
 
+## Week 13 (21-27 Dec): feedback fixes, regression runs and the final demo
+
+What the plan asked for this week: *Incorporate feedback, improve the most common failures and verify installation/startup from a clean checkout.* Evidence: *tracked fixes, regression results and the final demo script.*
+
+| What we did | Where it is |
+| --- | --- |
+| Tracked fixes F1-F7 (controller), S1 (a labelled scorer change), C1 (the code is now part of the frozen fingerprint), each linked to its failure mode, its test case and its tests | [`evaluation/runs/week13_fixes.md`](evaluation/runs/week13_fixes.md), [`gepeto/agent.py`](gepeto/agent.py), [`tests/test_week13.py`](tests/test_week13.py) |
+| Regression results, pre-fix vs post-fix: dev, week 11 scenarios, and three labelled reruns of the (now seen) test cases | [`week13_fixes.md`](evaluation/runs/week13_fixes.md#regression-results-pre-fix-vs-post-fix), `evaluation/runs/week13_*.json`, [`evaluation/compare_runs.py`](evaluation/compare_runs.py) |
+| New frozen demo configuration `week13-demo` (`e0ac85b3ef0d`) | [`config/demo.json`](config/demo.json) (the week 11 one is kept in [`week12_frozen_config.json`](evaluation/runs/week12_frozen_config.json)) |
+| Installation and startup from a clean checkout | [`evaluation/runs/week13_clean_checkout.md`](evaluation/runs/week13_clean_checkout.md) |
+| Final demo script: the walkthrough with expected replies, and a script that plays it through the API | [`docs/DEMO.md`](docs/DEMO.md), [`scripts/demo_check.py`](scripts/demo_check.py), output in [`week13_demo_runs.txt`](evaluation/runs/week13_demo_runs.txt) |
+
+The professor's feedback on the RFC (one recipe journey traced end to end) and on Milestone 2 (the workflow diagram and the baseline vs proposed experiment table) is handled in their own documents and pull requests, not here.
+
+### What we fixed
+
+We targeted the failure modes of the week 12 held-out run, starting with the most common one:
+
+- **Wrong food record (4 of the 10 failures).** The week 11 "best word match" rule is replaced. A record that contradicts the user's words ("cooked" vs a raw record, "85%" vs 97%) is never used. A one-word food with several equal records ("cheese") gets a question that lists them. Each amount has to go with the food written next to it, and the controller pairs them itself when the model can't.
+- **Wrong route (2).** A food that is really one of our recipes ("the lentil soup") is pointed to the recipe, and its grams are used as grams. "What still fits today?" reads the day first.
+- **Off-topic and prompt injection (2).** Fixed replies before any tool call, like the medical one.
+- **Preference conflict (1).** "I like mushrooms now" removes "dislikes mushrooms".
+
+The 17 new tests use other foods and recipes than the failed cases. `PROMPT_VERSION` is `w13.1`, but the system prompt itself didn't change: all the fixes are in the controller.
+
+### Results: pre-fix vs post-fix
+
+| | Pre-fix | Post-fix | Regressions |
+| --- | --- | --- | --- |
+| Dev, 36 cases | 36/36 | **36/36** | 0 |
+| Week 11 scenarios, 33 | 33/33 | **33/33** | 0 |
+| Test, 24 cases (**seen: a rerun, not a held-out score**) | 14/24 held-out (15/24 with the week 13 scorer) | **22/24** (rerun 3) | 0 |
+| Unconfirmed writes (all sets) | 0 | **0** | |
+
+On the test cases: numeric cases 9/12 to 11/12, behaviour 20/24 to 24/24, DB checks 26/27 to 27/27, and every category 4/4 except food lookups and suggestions (3/4 each). The two cases still failing are the annotation problem from week 12 (`constrained_suggestion_07`) and `food_lookup_10`. That one now uses the right record (215 kcal, not the 97% record's 121), but the case also expects the fat, which the question doesn't ask for.
+
+**How to read 22/24.** The held-out result of the project stays **14/24** (week 12). After the fixes we ran the test cases three times (19, 20 and 22/24), and we wrote the changes after reruns 1 and 2 from their traces. We decided before rerun 3 that it would be the last. So 22/24 shows that the failure modes are fixed on these cases and that nothing else broke. It doesn't tell how well the fixes work on new questions: we have no unseen cases left to measure that. All three reruns are kept and labelled.
+
+### Clean checkout
+
+We cloned the branch into a new folder, made a new virtual environment and followed [`docs/SETUP.md`](docs/SETUP.md). The install took 2 minutes, the data 13 s, then `pytest` gave 234 passed, the frozen check matched, and the API and the UI ran on `127.0.0.1` only. It found two problems:
+
+1. Started without a terminal, `streamlit run` waited forever for an email address (Streamlit's first-run question). `.streamlit/config.toml` now sets `headless = true`.
+2. With every demo step in **one** conversation, only 6 of 12 demo checks passed: after several unrelated turns the 3B model gets confused. Every step works as the first message of a new conversation. We did not change the history handling this week (it would change the frozen configuration after the regression runs). The demo uses the Chat tab's **New conversation** button between topics, and passed 11/11 twice.
+
+### Known limitations (week 13)
+
+- The test cases are seen. **There is no held-out estimate of the post-fix system.**
+- **Long conversations with mixed topics** make the answers worse (see above). The evaluation only has short conversations, so it doesn't measure this.
+- The first reply of the demo is worded differently from run to run, even at temperature 0. The facts and the checks stay the same.
+- The new rules are word rules (`OFF_TOPIC`, `INJECTION`, `FITS_DAY`, preparation words). A request phrased differently from what they cover falls back to the week 11 behaviour.
+- One machine type tried (Ubuntu 24.04, CPU), with the model and the packages already in the local caches.
+
 ## Setup
 
 The complete, tested guide is [`docs/SETUP.md`](docs/SETUP.md) (week 12). The short version:
@@ -631,7 +684,7 @@ The checker loads the frozen data into an in-memory database and recalculates ev
 ## Tests
 
 ```bash
-pytest                                   # 217 passed, 2 model tests skipped (output: evaluation/runs/week12_pytest.txt)
+pytest                                   # 234 passed, 2 model tests skipped (output: evaluation/runs/week13_pytest.txt)
 GEPETO_RUN_MODEL_TESTS=1 pytest -m model # the 2 live Ollama tests (smoke test + one real conversation)
 ```
 

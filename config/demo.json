@@ -1,7 +1,7 @@
 {
-  "label": "week11-demo",
-  "frozen_on": "2026-12-05",
-  "fingerprint": "b2fc97040a4e",
+  "label": "week13-demo",
+  "frozen_on": "2026-12-19",
+  "fingerprint": "e0ac85b3ef0d",
   "model_build": {
     "name": "qwen2.5:3b",
     "digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
@@ -24,7 +24,7 @@
       "timeout_s": 180
     },
     "prompt": {
-      "version": "w11.5",
+      "version": "w13.1",
       "sha256": "3a4b76a53545d897a2ba61d05d9c71ace8f6ee93870391a91f1f4e64ddd822fd",
       "history_messages": 8
     },
@@ -66,7 +66,21 @@
       "source_manifest": "9c0db8816b68e039a7f42c3aa3ea9fef6db6414ec01830b8a2a97428f2b8449b",
       "golden": "ec02aa3001a1c6131188a0bb022fa6e4ca084d201f3494fc09f5b42cbf32ad99",
       "profiles": "40bd3f59a97691e05d95095e1889a206571bedc206c8521006da177c1b275150"
+    },
+    "code": {
+      "agent": "bec7e5beab2af0233ba76b0bb3e57bdefd95843a0767292c80f68cf8f6f48487",
+      "search": "26f78c3cec8109b17766351b9beeae0986dde4abdd35fb5714934b4852061d31",
+      "profiles": "426965a54c89d65417a4cef75753562d8294dba3138af44bc4b3470b52ef5327",
+      "diary": "46c2e3fdb7edaaa509b9a304372150dc7f0021fb1564caf144d2f1e75f56342e",
+      "nutrition": "de66c6d56f977dd8ab3a8080a65fc64da00dac0feb33849e11fa8df16956113c",
+      "tools": "efdb54fc5e5b99cd1658140d7f9ab5727c23a134b91dd3b02d47af16a7960e9f",
+      "retrieval": "72bdd33013345e324662878850fc8bafd9de9ebd165b66362fe3aa59e805a985",
+      "index": "55d8243c46dd014e2f2324c027cf647259fa5da7ea23cf5d6587c1a9350d9940",
+      "chunks": "6468de445ecdd744f04b0d90fcac922aa481015257595553094974f313e45d88",
+      "embeddings": "ac13f06e9051c9e1f0f52d53736c2210a243095dfc1b543a41b0f1d5bf11f228",
+      "llm": "330ec3887cc3a90d4e85a3cbde5bb385691711ef0a58ae011f0d9b33e8268787",
+      "mcp_server": "24b0092ff5a838cb21d1ae574f56b865fa90a029183e21b2fe7a2312b33f506f"
     }
   },
-  "note": "Week 11 demo configuration. The held-out split (week 12) is run against exactly this. Any change after this date is a new configuration and its results are reruns."
+  "note": "Week 13 demo configuration (after the week 12 feedback fixes). The week 11 one is kept in evaluation/runs/week12_frozen_config.json. Test split results with this configuration are post-fix reruns, not a new held-out result."
 }

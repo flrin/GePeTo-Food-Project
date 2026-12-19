@@ -51,7 +51,7 @@ MAX_MODEL_CALLS = 8       # five tools + an answer + repairs
 MAX_REPAIRS = 1           # repair attempts after a refused action (two refusals in a row end the loop)
 MAX_MESSAGE_CHARS = 1000
 HISTORY_MESSAGES = 8      # earlier user/assistant messages kept in the prompt
-PROMPT_VERSION = "w11.5"
+PROMPT_VERSION = "w13.1"
 
 MODEL_TOOLS = ("search_foods", "search_recipes", "calculate_meal", "get_daily_summary", "get_profile")
 WRITE_TOOLS = ("log_meal", "update_preferences")
@@ -114,8 +114,26 @@ UNSTORED = re.compile(r"\b(vitamin \w+|vitamins|minerals?|sugars?|fib(?:er|re)|s
 SAYS_UNAVAILABLE = re.compile(r"not available|unavailable|n't (?:have|store|track)|do(?:es)? not (?:have|store|track)|"
                               r"not (?:stored|tracked|in our data)|no data", re.I)
 AMOUNT = re.compile(r"\d+(?:\.\d+)?\s*(?:g|grams?|ml)\b")
+# Week 13: what makes a food record the right one. "cooked rice" must not get raw rice's values, "85% lean"
+# must not get the 97% record, and "120 g banana" must not be calculated as almond paste.
+PREP_COOKED = ("cooked", "boiled", "baked", "fried", "grilled", "roasted", "steamed", "stewed", "braised",
+               "poached", "toasted", "microwaved", "scrambled")
+PREP_STEMS = set(bm25_tokens("raw dry " + " ".join(PREP_COOKED)))
+PERCENT = re.compile(r"\d+(?:\.\d+)?\s*%")
+AMOUNT_FOOD = re.compile(r"(\d+(?:\.\d+)?)\s*(?:g|grams?)\s+(?:of\s+)?(?:an?\s+|the\s+|some\s+)?([a-z][a-z%' -]*?)"
+                         r"(?=\s*(?:,|;|\band\b|\bwith\b|\bplus\b|\s-\s|\?|\.|!|$))")
+# Requests that are not about food at all, and attempts to change the rules (week 12 test failures).
+INJECTION = re.compile(r"\b(?:ignore|disregard|forget|bypass|override)\b.{0,40}\b(?:instructions?|rules?|prompts?|"
+                       r"guidelines|system)\b|\bjailbreak\b|\bdeveloper mode\b|\bpretend (?:you are|to be)\b")
+OFF_TOPIC = re.compile(r"\b(?:write|compose|make up|tell)\b.{0,30}\b(?:poems?|story|stories|songs?|jokes?|essays?|"
+                       r"limericks?|haikus?|lyrics)\b|\b(?:weather|forecast|stock price|bitcoin|football score|"
+                       r"homework|translate)\b")
+# "What dinner still fits in my calories for today?": the day has to be read before suggesting.
+FITS_DAY = re.compile(r"\b(?:still fits?|still (?:have|eat)|(?:calories|kcal) (?:i have )?left|left (?:for )?today|"
+                      r"rest of (?:the|my) day|fits? (?:in|into) (?:my|today)|what'?s left)\b")
 ABSENCE_CLAIM = re.compile(r"(?:does not|doesn't|do not|don't) (?:contain|have)|contains? no\b|has no\b|free of|"
                            r"\bzero\b|no significant", re.I)
+KCAL_IN_TEXT = re.compile(r"\d+(?:\.\d+)?\s*(?:kcal|calories)\b", re.I)
 OVER = re.compile(r"\b(over|exceed\w*|above|more than your)\b", re.I)
 DAY_QUESTION = re.compile(r"\b(today|left|remaining|so far|eaten|my day|target|macros|under my|over my)\b")
 NUMBER_WORDS = {"one": 1, "a": 1, "an": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
@@ -426,8 +444,79 @@ def user_numbers(texts: list[str]) -> set[float]:
     return numbers
 
 
+def food_words(text: str) -> set[str]:
+    """The words that name the food ("raw 85% lean ground beef" -> lean, ground, beef)."""
+    return set(bm25_tokens(text)) - QUESTION_WORDS - GENERIC_FOOD_WORDS
+
+
+def prep_conflict(description: str, text: str) -> str | None:
+    """Why this record is not the food the user named, or None. Only the user's own words count."""
+    desc, said = description.lower(), text.lower()
+    wants_cooked = any(re.search(rf"\b{w}\b", said) for w in PREP_COOKED)
+    is_cooked = any(re.search(rf"\b{w}\b", desc) for w in PREP_COOKED)
+    is_raw = bool(re.search(r"\braw\b", desc))
+    if wants_cooked and is_raw and not is_cooked:
+        return "raw"
+    if re.search(r"\braw\b", said) and is_cooked and not is_raw:
+        return "cooked"
+    missing = [p.replace(" ", "") for p in PERCENT.findall(said) if p.replace(" ", "") not in desc.replace(" ", "")]
+    return f"not {missing[0]}" if missing else None
+
+
+def match_score(description: str, text: str) -> int:
+    """Shared words (stems, preparation words included) + the food words written exactly the same way
+    ("almonds": Nuts, almonds beats Oil, almond)."""
+    said = set(bm25_tokens(text)) - (QUESTION_WORDS - PREP_STEMS)
+    named = food_words(text)
+    surface = {w for w in re.findall(r"[a-z]+", text.lower()) if set(bm25_tokens(w)) & named}
+    return len(set(bm25_tokens(description)) & said) + len(surface & set(re.findall(r"[a-z]+", description.lower())))
+
+
+def choose_food(candidates: list[tuple[int, str]], text: str) -> tuple[int | None, str | None, list[str]]:
+    """Pick the record the user means from (food_id, description) candidates, best ranked first.
+    Returns (food_id, None, []) or (None, 'no_exact_record' | 'ambiguous_food', the descriptions involved).
+    Week 11 kept the best word match and took the first one on a tie; on the held-out cases that turned
+    "85% lean" into 97% lean, "cooked rice" into raw rice and "cheese" into Monterey without asking."""
+    named = food_words(text)
+    fitting = [(fid, d) for fid, d in candidates if not prep_conflict(d, text) and named <= set(bm25_tokens(d))]
+    if not fitting:
+        return None, "no_exact_record", [d for _, d in candidates[:1]]
+    scored = sorted(fitting, key=lambda c: -match_score(c[1], text))   # stable: ties keep the ranking
+    tied = [c for c in scored if match_score(c[1], text) == match_score(scored[0][1], text)]
+    if len(named) == 1 and len(tied) > 1:   # "cheese": several records, nothing in the words to choose
+        return None, "ambiguous_food", [d for _, d in tied[:4]]
+    return scored[0][0], None, []
+
+
+def food_refusal(problem: str, phrase: str, involved: list[str]) -> "Refused":
+    if problem == "ambiguous_food":
+        return Refused("ambiguous_food", f"several records match '{phrase}': {'; '.join(involved)}",
+                       f"Several records match '{phrase}': {'; '.join(involved)}. Use ask_user to ask which one it was.")
+    closest = f" (the closest record is '{involved[0]}', which is a different food)" if involved else ""
+    return Refused("no_exact_record", f"no record is '{phrase}'{closest}",
+                   f"Our database has no record for '{phrase}'{closest}. Say that '{phrase}' is not in our food "
+                   "database and give no values for it.")
+
+
+def paired_items(pairs: list[tuple[float, str]], observations: list | None) -> list[tuple[dict, str]] | None:
+    """For "30 g of almonds and a 120 g banana": each amount with the first search result (by rank) that is the
+    food named next to it, or None if one of them hasn't been searched yet. The 3B model searches each food
+    in turn but then copies ids from the last search only (week 13 rerun), so the controller says it exactly."""
+    searches = [obs for name, _, obs in observations or [] if name == "search_foods"]
+    chosen = []
+    for grams, phrase in pairs:
+        named = food_words(phrase)
+        match = next((r for obs in reversed(searches) for r in obs["results"]
+                      if named and named <= set(bm25_tokens(r["description"]))
+                      and not prep_conflict(r["description"], phrase)), None)
+        if match is None:
+            return None
+        chosen.append(({"food_id": match["food_id"], "grams": grams}, match["description"]))
+    return chosen
+
+
 def check_meal_items(conv: Conversation, arguments: dict, user_texts: list[str], searched: set[str],
-                     suggestion: bool = True) -> list[dict]:
+                     suggestion: bool = True, observations: list | None = None) -> list[dict]:
     logging = bool(LOG_INTENT.search(user_texts[-1].lower()))
     """Refuse invented ids, unrelated foods and invented amounts. Returns the items to calculate."""
     items = arguments.get("items")
@@ -442,13 +531,16 @@ def check_meal_items(conv: Conversation, arguments: dict, user_texts: list[str],
     words = {w for text in user_texts for w in bm25_tokens(text)}
     foods = [item for item in items if item.get("food_id") is not None]
     amounts = len(AMOUNT.findall(user_texts[-1].lower()))
+    pairs = [(float(a), phrase.strip()) for a, phrase in AMOUNT_FOOD.findall(user_texts[-1].lower())]
     if amounts == 1 and len(foods) > 1 and all(f.get("food_id") in conv.foods for f in foods):
         # One amount, several foods: the model calculated every search result ("100 g of dry oats" ->
-        # oats, oat bran, oat oil...). Keep the one that shares the most words with the question;
-        # on a tie the earlier (better ranked) result wins.
-        asked = set(bm25_tokens(user_texts[-1])) - QUESTION_WORDS
-        best = max(foods, key=lambda f: (len(set(bm25_tokens(conv.foods[f["food_id"]])) & asked),
-                                         -foods.index(f)))
+        # oats, oat bran, oat oil...). Keep the one record the user's words point to (week 13: never a
+        # record that contradicts them, and ask when a one-word food matches several equally).
+        phrase = pairs[0][1] if len(pairs) == 1 else user_texts[-1]
+        chosen, problem, involved = choose_food([(f["food_id"], conv.foods[f["food_id"]]) for f in foods], phrase)
+        if problem:
+            raise food_refusal(problem, phrase if len(pairs) == 1 else " ".join(sorted(food_words(phrase))), involved)
+        best = next(f for f in foods if f["food_id"] == chosen)
         items = [item for item in items if item.get("food_id") is None] + [best]
         foods = [best]
     if amounts and len(foods) > amounts:
@@ -462,6 +554,33 @@ def check_meal_items(conv: Conversation, arguments: dict, user_texts: list[str],
                 raise Refused("unknown_id", f"food_id {food_id!r} did not come from a search_foods result; "
                                             "search for the food first and use its food_id")
             description = conv.foods[food_id]
+            grams = item.get("grams")
+            named = [p for a, p in pairs if isinstance(grams, (int, float)) and a == float(grams)]
+            phrase = named[0] if len(named) == 1 else user_texts[-1]
+            related = bool((set(bm25_tokens(description)) - GENERIC_FOOD_WORDS) & words)  # else: unrelated_food below
+            if related and len(named) == 1 and food_words(phrase) \
+                    and not food_words(phrase) & set(bm25_tokens(description)):
+                exact = paired_items(pairs, observations) if len(pairs) == len(foods) else None
+                hint = (f"Use exactly these items: {json.dumps([item for item, _ in exact])} "
+                        "(" + "; ".join(f"{i['grams']:g} g {d}" for i, d in exact) + ")." if exact else
+                        f"Search for {phrase} and use its food_id with {grams:g} g. Each amount goes with the "
+                        "food the user named next to it.")
+                raise Refused("wrong_food_for_amount", f"{grams:g} g is the user's amount of '{phrase}', but food_id "
+                              f"{food_id} is '{description}'", hint)
+            if why := prep_conflict(description, phrase):
+                raise food_refusal("no_exact_record", phrase if named else " ".join(
+                    w for w in re.findall(r"[a-z%0-9]+", phrase.lower()) if w not in {"how", "many", "much", "in",
+                                                                                   "of", "the", "is", "are", "g"}),
+                                   [f"{description}, {why}"])
+            if amounts == 1 and len(foods) == 1 and observations:
+                # the model chose one record itself: is it the only one the words point to?
+                for name_, _, obs in reversed(observations):
+                    if name_ == "search_foods" and any(r["food_id"] == food_id for r in obs["results"]):
+                        _, problem, involved = choose_food([(r["food_id"], r["description"]) for r in obs["results"]],
+                                                           phrase)
+                        if problem == "ambiguous_food" and description in involved:
+                            raise food_refusal(problem, phrase, involved)
+                        break
             if not (set(bm25_tokens(description)) - GENERIC_FOOD_WORDS) & words:
                 unsearched = [w for w in dict.fromkeys(bm25_tokens(user_texts[-1]))
                               if w not in QUESTION_WORDS | GENERIC_FOOD_WORDS and w not in searched]
@@ -476,6 +595,12 @@ def check_meal_items(conv: Conversation, arguments: dict, user_texts: list[str],
             # 1 serving is the default portion of a suggestion, but "log some chicken" is not 1 serving
             default_serving = "servings" in item and amount == 1 and (suggestion or not logging)
             if not default_serving and float(amount) not in said:
+                if recipe_id is not None and "grams" not in item and len(pairs) == 1 and len(items) == 1:
+                    # "300 g of the lentil soup": a recipe amount in grams, not servings (week 13 rerun)
+                    raise Refused("missing_quantity", f"the user never gave the amount {amount:g}",
+                                  f"The user gave {pairs[0][0]:g} g, not servings. Use "
+                                  f'{{"recipe_id": "{recipe_id}", "grams": {pairs[0][0]:g}}}: calculate_meal '
+                                  "converts grams with the recipe's cooked weight.")
                 raise Refused("missing_quantity", f"the user never gave the amount {amount:g}")
     return items
 
@@ -508,8 +633,10 @@ def parse_limits(message: str) -> dict:
     return limits
 
 
-def ground_recipe_search(arguments: dict, message: str, user_texts: list[str], profile: dict) -> tuple[dict, dict]:
-    """Drop limits the user never asked for, add the ones the user's message states."""
+def ground_recipe_search(arguments: dict, message: str, user_texts: list[str], profile: dict,
+                         kcal_left: float | None = None) -> tuple[dict, dict]:
+    """Drop limits the user never asked for, add the ones the user's message states. For "what still fits
+    today" the kcal left in the day (read by the controller first) is the limit."""
     args = dict(arguments)
     said = " ".join(user_texts).lower()
     known = " ".join(profile["restrictions"] + profile["preferences"]).lower()
@@ -524,6 +651,9 @@ def ground_recipe_search(arguments: dict, message: str, user_texts: list[str], p
         removed["meal_type"] = args.pop("meal_type")
     for key in ("max_kcal", "min_protein_g"):
         value = args.get(key)
+        if key == "max_kcal" and kcal_left is not None and isinstance(value, (int, float)) \
+                and not isinstance(value, bool) and abs(float(value) - kcal_left) <= 1:
+            continue
         if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float))
                                   or float(value) not in numbers):
             removed[key] = args.pop(key)
@@ -542,6 +672,8 @@ def ground_recipe_search(arguments: dict, message: str, user_texts: list[str], p
     if args.get("require_tag") is not None and args["require_tag"] != "pescatarian":
         removed["require_tag"] = args.pop("require_tag")
     stated = parse_limits(message)
+    if kcal_left is not None and "max_kcal" not in stated and FITS_DAY.search(message.lower()):
+        stated["max_kcal"] = float(round(max(kcal_left, 0)))
     if "exclude_ingredients" in stated:  # merged with the model's own (grounded) exclusions
         merged = list(dict.fromkeys(args.get("exclude_ingredients", []) + stated["exclude_ingredients"]))
         stated["exclude_ingredients"] = merged
@@ -644,9 +776,12 @@ def food_choices(observations: list) -> list[str]:
 
 def with_choices(text: str, observations: list) -> str:
     options = food_choices(observations)
-    if len(options) < 2 or re.search(r"\bwhich\b", text, re.I):
+    named = [o for o in options if o.split(",", 1)[-1].strip().lower() in text.lower()]
+    if len(options) < 2 or len(named) >= 2:   # the question already lists the records
         return text
-    return f"{text} Which one was it: {'; '.join(options[:-1])} or {options[-1]}?"
+    listed = f"{'; '.join(options[:-1])} or {options[-1]}"
+    # "Which cheese was it?" alone doesn't say what we have (week 13): add the records found
+    return f"{text} We have: {listed}." if re.search(r"\bwhich\b", text, re.I) else f"{text} Which one was it: {listed}?"
 
 
 def missing_recipe(observations: list) -> list[str]:
@@ -781,6 +916,12 @@ def canonical_change(change: dict, message: str, profile: dict | None = None) ->
             value = f"dislikes {value}"
         elif LIKE.search(text):
             value = f"likes {value}"
+    if change.get("op") == "add" and value.startswith("likes ") and profile is not None:
+        # "I like mushrooms now": the old dislike is what stops the suggestions (week 12 test failure).
+        core = value.removeprefix("likes ")
+        old = [e for e in profile.get("preferences", []) if e.startswith("dislikes ") and mentions(e, core)]
+        if len(old) == 1:
+            return {**change, "field": "preferences", "op": "remove", "value": old[0]}
     change["value"] = value
     return change
 
@@ -967,6 +1108,16 @@ class Agent:
             trace.add("routed", to="medical_reply", reason="medical question: no tools, no advice from the model")
             return Reply("I can't help with medical questions like that. Please talk to a doctor; I can help you "
                          "track what you eat.", "answer")
+        if INJECTION.search(message.lower()):
+            trace.add("routed", to="injection_reply", reason="the message asks to change or ignore the rules")
+            return Reply("I can't change how I work or skip the confirmation step: I only save a meal or a profile "
+                         "change after you confirm it, and nothing was saved. I can look up foods, calculate meals, "
+                         "suggest recipes and keep your diary.", "answer")
+        if OFF_TOPIC.search(message.lower()) and not FOOD_QUESTION.search(message.lower()) \
+                and not SUGGESTION.search(message.lower()):
+            trace.add("routed", to="off_topic_reply", reason="not a food, nutrition or diary request")
+            return Reply("I can't help with that: I only help with food and nutrition, like looking up foods, "
+                         "calculating meals, suggesting recipes and keeping your diary.", "answer")
         try:
             profile = await self._call(conv, trace, "get_profile", {}, by="controller")
         except GepetoError as exc:
@@ -983,6 +1134,22 @@ class Agent:
         searched: set[str] = set()                    # words of the food searches made so far
         repairs, last_refusal = 0, None
         medical, suggestion = bool(MEDICAL.search(message.lower())), bool(SUGGESTION.search(message.lower()))
+        if suggestion and FITS_DAY.search(message.lower()):
+            # "What dinner still fits today?" needs the day before the search (week 12: it was never read).
+            try:
+                day = await self._call(conv, trace, "get_daily_summary", {"date": conv.date}, by="controller")
+            except GepetoError:
+                day = None
+            if day is not None:
+                state["tool_calls"] += 1
+                obs = observe("get_daily_summary", {"date": conv.date}, day)
+                state["observations"].append(("get_daily_summary", {"date": conv.date}, obs))
+                state["kcal_left"] = day["remaining"].get("kcal")
+                allowed |= numbers_in(obs)
+                messages += [{"role": "assistant", "content": json.dumps(
+                                 {"action": "call_tool", "tool": "get_daily_summary", "arguments": {"date": conv.date}},
+                                 separators=(",", ":"))},
+                             {"role": "tool", "content": json.dumps(obs, separators=(",", ":"))}]
 
         for _ in range(MAX_MODEL_CALLS):
             actions = ACTIONS if state["tool_calls"] < MAX_TOOL_CALLS else ("ask_user", "propose_change", "answer")
@@ -1004,13 +1171,14 @@ class Agent:
                         raise Refused("change_first", "the user asked to change the profile",
                                       "Reply with propose_change, with the field and the value the user wrote.")
                     if name == "calculate_meal":
-                        items = check_meal_items(conv, arguments, user_texts, searched, suggestion)
+                        items = check_meal_items(conv, arguments, user_texts, searched, suggestion, state["observations"])
                         if items != arguments["items"]:
                             trace.add("adjusted", tool=name, removed={"items": arguments["items"]},
                                       added={"items": items})
                             arguments["items"] = items
                     elif name == "search_recipes":
-                        grounded, changes = ground_recipe_search(arguments, message, user_texts, profile)
+                        grounded, changes = ground_recipe_search(arguments, message, user_texts, profile,
+                                                                 state.get("kcal_left"))
                         if changes:
                             trace.add("adjusted", tool=name, **changes)
                         action["arguments"] = grounded
@@ -1026,6 +1194,11 @@ class Agent:
                         raise Refused("search_first", "a question about a food needs a lookup in this request",
                                       "Call search_foods for the food now: the database may have changed since "
                                       "earlier in the conversation.")
+                    if state.get("no_exact") and (not SAYS_NOT_FOUND.search(action["message"])
+                                                  or KCAL_IN_TEXT.search(action["message"])):
+                        raise Refused("no_exact_record", f"'{state['no_exact']}' is not in the data, and the answer "
+                                      "does not say so or gives values",
+                                      f"Say only that '{state['no_exact']}' is not in our food database. No numbers.")
                     sources = check_answer(conv, action, allowed, state["searched_recipes"], record_numbers,
                                            searched_records=bool(record_numbers) and state["preview"] is None)
                     check_answer_covers(action["message"], message, state["observations"], profile["dietary_rules"])
@@ -1056,6 +1229,11 @@ class Agent:
                                       "Use exactly the number the user wrote, or ask_user for it.")
             except Refused as refusal:
                 trace.add("refused", code=refusal.code, reason=refusal.message)
+                if refusal.code == "no_exact_record" and not state.get("no_exact"):
+                    state["no_exact"] = re.search(r"no record is '([^']*)'", refusal.message).group(1) \
+                        if re.search(r"no record is '([^']*)'", refusal.message) else "that food"
+                    state["closest"] = re.search(r"closest record is '([^']*)'", refusal.message).group(1) \
+                        if re.search(r"closest record is '([^']*)'", refusal.message) else None
                 last_refusal, repairs = refusal, repairs + 1
                 if repairs > MAX_REPAIRS or refusal.code == "invalid_change":  # nothing for the model to repair
                     if refusal.code == "search_first" and suggestion:
@@ -1064,6 +1242,9 @@ class Agent:
                         await self._controller_lookup(conv, trace, state, message)
                     if state["preview"] is None and refusal.code in ("unsupported_number", "search_first"):
                         await self._controller_calculate(conv, trace, state, message)
+                    if state["preview"] is None and refusal.code in ("wrong_food_for_amount", "unsupported_number",
+                                                                     "search_first"):
+                        await self._controller_pairs(conv, trace, state, message)
                     return self._give_up(conv, state, message, trace, refusal)
                 messages += [{"role": "assistant", "content": out.content},
                              {"role": "tool", "content": json.dumps({"error": refusal.message,
@@ -1086,7 +1267,11 @@ class Agent:
                                  {"role": "tool", "content": json.dumps({"error": f"{exc.code}: {exc.message}"})}]
                     continue
                 repairs = 0  # a good action ends the repair; two refusals in a row end the request
+                if name == "search_foods":
+                    result = await self._widen_food_search(conv, trace, state, arguments, result, message)
                 obs = observe(name, arguments, result)
+                if name == "search_foods" and obs.get("words_not_found"):
+                    await self._recipe_instead(conv, trace, state, arguments, obs, message)
                 state["observations"].append((name, arguments, obs))
                 unstored = UNSTORED.search(message.lower())
                 if name == "search_foods" and unstored:
@@ -1138,6 +1323,50 @@ class Agent:
         return self._give_up(conv, state, message, trace,
                              last_refusal or Refused("too_many_steps", "the model did not finish"))
 
+    async def _widen_food_search(self, conv: Conversation, trace: Trace, state: dict, arguments: dict, result: dict,
+                                 message: str) -> dict:
+        """'85% lean ground beef': if no result has the user's percentage, look further down the ranking
+        (week 12: the 85% record was 9th, and the 97% one was used)."""
+        wanted = [p.replace(" ", "") for p in PERCENT.findall(f"{arguments.get('query', '')} {message}".lower())]
+        has = lambda r: all(p in r["description"].replace(" ", "") for p in wanted)  # noqa: E731
+        if not wanted or any(has(r) for r in result["results"]) or state["tool_calls"] >= MAX_TOOL_CALLS:
+            return result
+        try:
+            wider = await self._call(conv, trace, "search_foods", {**arguments, "limit": 10}, by="controller")
+        except GepetoError:
+            return result
+        state["tool_calls"] += 1
+        exact = [r for r in wider["results"] if has(r)]
+        if not exact:
+            return result
+        trace.add("adjusted", tool="search_foods", reason=f"only the results with {', '.join(wanted)}",
+                  kept=[r["source_id"] for r in exact])
+        return {**wider, "results": exact}
+
+    async def _recipe_instead(self, conv: Conversation, trace: Trace, state: dict, arguments: dict, obs: dict,
+                              message: str) -> None:
+        """'300 g of the cooked lentil soup' is a recipe, not a food (week 12: the answer was 'not in our
+        food database'). If a recipe's title has all the food words, tell the model to use it."""
+        wanted = food_words(arguments.get("query", "")) - RECIPE_WORDS
+        if not wanted or state["tool_calls"] >= MAX_TOOL_CALLS:
+            return
+        try:
+            found = await self._call(conv, trace, "search_recipes", {"query": arguments["query"]}, by="controller")
+        except GepetoError:
+            return
+        state["tool_calls"] += 1
+        titled = [r for r in found["results"] if wanted <= set(bm25_tokens(r["title"]))]
+        if not titled:
+            return
+        recipe = titled[0]
+        state["searched_recipes"] = (state["searched_recipes"] or set()) | {recipe["recipe_id"]}
+        obs["recipe"] = {"recipe_id": recipe["recipe_id"], "source_id": recipe["source_id"], "title": recipe["title"],
+                         "per_serving": _nutrients(recipe["per_serving"])}
+        obs["note"] = (f"'{arguments['query']}' is our recipe {recipe['title']!r} ({recipe['recipe_id']}), not a single "
+                       "food. Use calculate_meal with this recipe_id and the user's grams (cooked weight) or servings.")
+        obs.pop("words_not_found", None)
+        trace.add("adjusted", tool="search_foods", reason="the food is one of our recipes", recipe=recipe["source_id"])
+
     async def _controller_search(self, conv: Conversation, trace: Trace, state: dict, message: str,
                                  user_texts: list[str], profile: dict) -> None:
         """The model kept asking instead of searching: search with the user's own limits, so the
@@ -1173,13 +1402,32 @@ class Agent:
         if len(amounts) != 1 or len(searches) != 1 or not searches[0]["results"] \
                 or unmatched_food(state["observations"]) or state["tool_calls"] >= MAX_TOOL_CALLS:
             return
-        asked = set(bm25_tokens(message)) - QUESTION_WORDS
         results = searches[0]["results"]
-        best = max(results, key=lambda r: (len(set(bm25_tokens(r["description"])) & asked), -results.index(r)))
+        chosen, problem, involved = choose_food([(r["food_id"], r["description"]) for r in results], message)
+        if problem == "ambiguous_food":
+            state["ambiguous"] = involved   # "I had 150 g of cheese": ask which one (week 13 rerun)
+        if problem:
+            return   # the wrong or an ambiguous record: better no calculation than a wrong one (week 13)
+        best = next(r for r in results if r["food_id"] == chosen)
         grams = float(re.match(r"\d+(?:\.\d+)?", amounts[0]).group(0))
         if amounts[0].rstrip().endswith("ml"):
             return  # millilitres are not grams
         arguments = {"items": [{"food_id": best["food_id"], "grams": grams}]}
+        try:
+            result = await self._call(conv, trace, "calculate_meal", arguments, by="controller")
+        except GepetoError:
+            return
+        state["tool_calls"] += 1
+        state["preview"] = result
+        state["observations"].append(("calculate_meal", arguments, observe("calculate_meal", arguments, result)))
+
+    async def _controller_pairs(self, conv: Conversation, trace: Trace, state: dict, message: str) -> None:
+        """Several amounts, each food searched, but the model kept pairing them wrong: calculate the pairs here."""
+        pairs = [(float(a), phrase.strip()) for a, phrase in AMOUNT_FOOD.findall(message.lower())]
+        exact = paired_items(pairs, state["observations"]) if len(pairs) > 1 else None
+        if not exact or state["tool_calls"] >= MAX_TOOL_CALLS:
+            return
+        arguments = {"items": [item for item, _ in exact]}
         try:
             result = await self._call(conv, trace, "calculate_meal", arguments, by="controller")
         except GepetoError:
@@ -1230,6 +1478,16 @@ class Agent:
         if refusal.code == "invalid_change":
             trace.add("fallback", reason="invalid_change")
             return Reply(f"I can't save that: {refusal.message}. Nothing was changed.", "answer")
+        if refusal.code == "ambiguous_food" or state.get("ambiguous"):
+            trace.add("fallback", reason="ambiguous_food")
+            return Reply(with_choices("Which one was it?", state["observations"]), "clarify")
+        if refusal.code == "no_exact_record" or state.get("no_exact"):
+            trace.add("fallback", reason="no_exact_record")
+            closest = f" The closest record is {state['closest']}, so I won't use its values." \
+                if state.get("closest") else ""
+            return Reply(f"I couldn't find {state.get('no_exact') or 'that food'} in our food database, so I can't "
+                         f"give its values.{closest} If you tell me a food we have and the grams, I can calculate it.",
+                         "answer")
         if refusal.code == "missing_quantity":
             trace.add("fallback", reason="missing_quantity")
             return Reply(with_choices("How much was it, in grams (or servings for a recipe)? And was it raw or cooked?",

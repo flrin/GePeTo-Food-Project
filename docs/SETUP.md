@@ -1,6 +1,6 @@
-# Setup guide (week 12 progress version)
+# Setup guide (week 12, checked again from a clean checkout in week 13)
 
-This guide takes you from an empty folder to the working chat demo. We tested it from a fresh clone on 19 Dec 2026, on Ubuntu 24.04 with Python 3.12, 8 CPU cores, 16 GB RAM and no GPU. On that machine every command below worked as written. Everything runs locally; the only network access is the first download of the packages and the models.
+This guide takes you from an empty folder to the working chat demo. We tested it from a fresh clone on 19 Dec 2026 (week 12) and again from a clean checkout of the week 13 code ([`evaluation/runs/week13_clean_checkout.md`](../evaluation/runs/week13_clean_checkout.md)), on Ubuntu 24.04 with Python 3.12, 8 CPU cores, 16 GB RAM and no GPU. On that machine every command below worked as written. Everything runs locally; the only network access is the first download of the packages and the models.
 
 If something here doesn't work for you, please open an issue with the command and the error. We only had one machine type to try it on.
 
@@ -19,7 +19,8 @@ If something here doesn't work for you, please open an issue with the command an
 ```bash
 git clone https://github.com/flrin/GePeTo-Food-Project.git
 cd GePeTo-Food-Project
-git checkout v0.6-week12-progress        # the tagged progress version (see "The tagged version" below)
+git checkout v0.6-week12-progress        # the week 12 tagged version (see "The tagged version" below);
+                                         # leave this line out for the current (week 13) code
 
 python3 -m venv .venv && source .venv/bin/activate
 pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu   # optional: CPU-only PyTorch (much smaller)
@@ -72,18 +73,23 @@ uvicorn gepeto.api:app --port 8000      # terminal 1: API + MCP host + agent con
 streamlit run ui/app.py                 # terminal 2: open http://127.0.0.1:8501
 ```
 
-Both only listen on `127.0.0.1`. For Streamlit this comes from [`.streamlit/config.toml`](../.streamlit/config.toml), which is a week 12 fix: before it, `streamlit run` listened on every network interface. Pick a profile in the sidebar; the Chat tab is the first one. The first chat message takes longer (up to about a minute) because Ollama loads the model; after that a turn takes about 10-45 s on CPU.
+Both only listen on `127.0.0.1`. For Streamlit this comes from [`.streamlit/config.toml`](../.streamlit/config.toml), which is a week 12 fix: before it, `streamlit run` listened on every network interface. Since week 13 the same file also runs Streamlit headless: on a machine where Streamlit never ran, it otherwise asks for an email on the terminal first, and if started without a terminal (in the background, from a script) it waits there and never comes up. Pick a profile in the sidebar; the Chat tab is the first one. The first chat message takes longer (up to about a minute) because Ollama loads the model; after that a turn takes about 10-45 s on CPU.
 
 ## 5. Check that it is the frozen configuration
 
 ```bash
 curl -s localhost:8000/api/health        # {"ok": true, "db": ".../gepeto.db"}
-curl -s localhost:8000/api/model         # model build + "frozen_config": {"label": "week11-demo", "fingerprint": "b2fc97040a4e", "matches": true, ...}
+curl -s localhost:8000/api/model         # model build + "frozen_config": {"label": "week13-demo", "fingerprint": "e0ac85b3ef0d", "matches": true, ...}
+                                         # (at the week 12 tag: "week11-demo", "b2fc97040a4e")
 python -m gepeto.frozen check            # the same check from the command line
 pytest                                   # the tests, no model needed (they use a scripted model)
 ```
 
 If `matches` is `false`, the `differences` list says what is different, for example another model digest.
+
+## 6. The demo
+
+[`docs/DEMO.md`](DEMO.md) is the step-by-step demo with the expected replies. With the API running, `python scripts/demo_check.py` plays it through the API and checks every step.
 
 ## Environment variables
 
@@ -109,6 +115,8 @@ None of them is required: the defaults are what we use.
 | `frozen_config.matches: false` | See `differences`. Usually it's another Ollama model build. The app works, but its answers may differ from our reports. |
 | `address already in use` | Another process uses port 8000 or 8501. Use `--port` and, for the UI, `GEPETO_API_URL`. |
 | The chat search finds nothing | The index wasn't built. Run `python -m gepeto.index status`, then `python -m gepeto.index build`. |
+| `streamlit run` prints "Welcome to Streamlit! ... Email:" and the UI never opens | You are running it from outside the repo folder, so `.streamlit/config.toml` (headless) isn't read. Start it from the repo folder, or add `--server.headless true`. |
+| The answers get strange after many messages on different topics | Known limitation (week 13): the 3B model gets confused by long, mixed conversations. Click **New conversation** in the Chat tab when you change topic. |
 
 ## The tagged version
 

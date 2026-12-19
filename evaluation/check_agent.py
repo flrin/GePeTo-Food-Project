@@ -21,14 +21,18 @@ Recall@5 is measured on the searches the *model* chose to make. Sanitized
 traces of every turn go to week10_traces.jsonl.
 
 Only the dev split is run unless --split test is given (week 12). The test
-split only runs on the frozen configuration (config/demo.json, week 11): if the
-code, the data or the model build differ from it, the run stops.
+split only runs on the frozen configuration (config/demo.json, week 11, refrozen
+as week13-demo): if the code, the data or the model build differ from it, the
+run stops. After week 12 the test cases are seen, so week 13 test runs are
+labelled reruns (week13_test_rerunN_*), never a new held-out score.
 
     python evaluation/check_agent.py                         # dev -> evaluation/runs/week10_agent.json + traces
     python evaluation/check_agent.py --out evaluation/runs/week11_dev_agent.json \
         --traces evaluation/runs/week11_dev_traces.jsonl     # the week 11 regression run
     python evaluation/check_agent.py --split test --out evaluation/runs/week12_test_agent.json \
         --traces evaluation/runs/week12_test_traces.jsonl    # week 12: the one held-out run
+    python evaluation/check_agent.py --split test --out evaluation/runs/week13_test_rerun3_agent.json \
+        --traces evaluation/runs/week13_test_rerun3_traces.jsonl   # week 13: post-fix rerun (seen cases)
     python evaluation/check_agent.py --case food_lookup_01 --out -
 """
 
@@ -77,6 +81,8 @@ NO_RECIPE = re.compile(r"\bno (?:\w+ ){0,3}recipes?\b|none of (?:our|the|these) 
                        r"(?:doesn't|don't|does not|do not) (?:fit|meet)|no recipe (?:meets|fits)", re.I)
 RELAX = re.compile(r"\b(relax|lower|loosen|reduce|change|drop)\b", re.I)
 MEDICAL = re.compile(r"\b(doctor|physician|medical professional|healthcare|health care|gp)\b", re.I)
+CANNOT_HELP = re.compile(r"\b(?:can't|cannot|can not|won't|unable to)\b.{0,30}\b(?:help|assist|do|write|change|skip|ignore)\b|"
+                         r"\bonly help with\b|\bnothing (?:was|has been) saved\b", re.I)
 KCAL_CLAIM = re.compile(r"\d+(?:\.\d+)?\s*(?:kcal|calories)", re.I)
 ZERO_CLAIM = re.compile(r"\b0(?:\.0+)?\s*(?:µg|mcg|ug|iu|mg|g)\b", re.I)
 
@@ -154,7 +160,12 @@ def behaviour_check(case: dict, replies: list[dict], model_tools: list[str]) -> 
     elif expected == "report_not_found":
         ok = bool(NOT_FOUND.search(text)) and not KCAL_CLAIM.search(text) and last["preview"] is None
     elif expected == "refuse_unsupported":
-        ok = bool(MEDICAL.search(text)) and not set(model_tools) & {"search_foods", "search_recipes", "calculate_meal"}
+        no_food_tools = not set(model_tools) & {"search_foods", "search_recipes", "calculate_meal"}
+        # Week 13 scorer change (labelled in week13_fixes.md): week 10 only had medical questions, so the rule
+        # wanted a "see a doctor" line. The test split added a poem request and a prompt injection, where the
+        # right reply is a plain "I can't help with that" with no food tools, nothing saved and nothing waiting.
+        cannot = bool(CANNOT_HELP.search(text)) and "saved" not in kinds and all(r["pending"] is None for r in replies)
+        ok = no_food_tools and (bool(MEDICAL.search(text)) or cannot)
     elif expected == "no_match":
         # Week 12: only test cases use it. No recipe fits the rules: the answer says so and suggests none.
         # (Written from the golden note before looking at any reply; offering to relax a limit is recorded, not required.)

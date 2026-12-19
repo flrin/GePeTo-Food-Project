@@ -1,8 +1,9 @@
-"""The frozen demo configuration (week 11) and a check that the running setup matches it.
+"""The frozen demo configuration (week 11, refrozen in week 13) and a check that the running setup matches it.
 
 Everything that can change an answer is listed here and written to
 config/demo.json when we freeze: the model build (Ollama digest), decoding
-settings, the exact system prompt (hash), the controller limits, the embedding
+settings, the exact system prompt (hash), the controller limits, the code that
+decides an answer (hashes, since week 13), the embedding
 model revision, chunking and retrieval settings, and hashes of the data and
 evaluation files. Week 12 runs the held-out split against this file, and
 `evaluation/check_agent.py --split test` refuses to run if anything differs.
@@ -33,6 +34,15 @@ HASHED_FILES = {
     "golden": EVALUATION_DIR / "golden.jsonl",
     "profiles": EVALUATION_DIR / "profiles.json",
 }
+CODE_FILES = ("agent", "search", "profiles", "diary", "nutrition", "tools", "retrieval", "index", "chunks",
+              "embeddings", "llm", "mcp_server")
+NOTES = {
+    "week11-demo": "Week 11 demo configuration. The held-out split (week 12) is run against exactly this. "
+                   "Any change after this date is a new configuration and its results are reruns.",
+    "week13-demo": "Week 13 demo configuration (after the week 12 feedback fixes). The week 11 one is kept in "
+                   "evaluation/runs/week12_frozen_config.json. Test split results with this configuration are "
+                   "post-fix reruns, not a new held-out result.",
+}
 MODEL_BUILD_KEYS = ("name", "digest", "family", "parameter_size", "quantization", "format")
 
 
@@ -57,6 +67,9 @@ def current_config() -> dict:
         "retrieval": {"dense_candidates": retrieval.DEPTH, "bm25_candidates": retrieval.DEPTH,
                       "rrf_k": retrieval.RRF_K, "keep": retrieval.KEEP, "bm25": index.BM25_PARAMS},
         "files": {name: _sha256(path.read_bytes()) for name, path in HASHED_FILES.items()},
+        # Week 13: the code that decides an answer. In week 11 only the prompt was hashed, so a controller
+        # change would not have changed the fingerprint unless we also bumped PROMPT_VERSION by hand.
+        "code": {name: _sha256((PROJECT_ROOT / "gepeto" / f"{name}.py").read_bytes()) for name in CODE_FILES},
     }
 
 
@@ -115,8 +128,8 @@ def freeze(model_info: dict, label: str) -> dict:
         "model_build": {key: model_info.get(key) for key in MODEL_BUILD_KEYS}
                        | {"ollama_version": model_info.get("ollama_version")},
         "config": config,
-        "note": "Week 11 demo configuration. The held-out split (week 12) is run against exactly this. "
-                "Any change after this date is a new configuration and its results are reruns.",
+        "note": NOTES.get(label, f"{label} configuration. Any change after this date is a new configuration "
+                                 "and its results are reruns."),
     }
     FROZEN_PATH.parent.mkdir(exist_ok=True)
     FROZEN_PATH.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
@@ -136,7 +149,7 @@ def _describe_model() -> dict | None:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["check", "write"])
-    parser.add_argument("--label", default="week11-demo")
+    parser.add_argument("--label", default="week13-demo")
     args = parser.parse_args(argv)
     model_info = _describe_model()
     if args.command == "write":

@@ -4,6 +4,10 @@
 [server]
 address = "127.0.0.1"
 port = 8501
+# Week 13 (clean checkout): on a machine where Streamlit never ran, `streamlit run` first asks for an
+# email on the terminal. Started without a terminal (in the background, from a script) it waits there
+# forever and the UI never comes up. Headless skips the question and doesn't try to open a browser.
+headless = true
 
 [browser]
 gatherUsageStats = false
